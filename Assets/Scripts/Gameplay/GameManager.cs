@@ -26,6 +26,9 @@ public class GameManager : NetworkBehaviour
     
     public NetworkVariable<int> registeredPlayerCount = new(0);
 
+    [SerializeField, Min(0f)] private float resultDisplayTimer = 3f;
+    private Coroutine returnToMenuCoroutine;
+
     public override void OnNetworkSpawn()
     {
         if (IsServer)
@@ -38,7 +41,12 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    void Update()
+    private void Awake()
+    {
+        setResultDisplayTimer();  
+    }
+
+    private void Update()
     {
         if (!IsSpawned)
         {
@@ -150,6 +158,11 @@ public class GameManager : NetworkBehaviour
         syncedTimer.Value = settings != null && settings.match != null ? settings.match.duration : 90f;
     }
 
+    private void setResultDisplayTimer()
+    {
+        resultDisplayTimer = settings != null && settings.match != null ? settings.match.result_display_time : 3f;
+    }
+
     public Transform getSpawnPoint(int slot)
     {
         return slot == 0 ? player1SpawnPoint : player2SpawnPoint;
@@ -238,6 +251,23 @@ public class GameManager : NetworkBehaviour
         if (ui != null)
         {
             ui.displayResult(message);
+        }
+
+        if(returnToMenuCoroutine == null)
+        {
+            returnToMenuCoroutine = StartCoroutine(ReturnToMenuAfterResult());
+        }
+    }
+
+    private System.Collections.IEnumerator ReturnToMenuAfterResult()
+    {
+        yield return new WaitForSecondsRealtime(resultDisplayTimer);
+        returnToMenuCoroutine = null;
+
+        var network = NetworkManager;
+        if(network != null && network.IsClient && !network.ShutdownInProgress && network.TryGetComponent<NetworkSession>(out var session))
+        {
+            session.leaveMatch();
         }
     }
 
