@@ -1456,11 +1456,11 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1033656931}
   - {fileID: 1173229643}
   - {fileID: 43237327}
   - {fileID: 779329054}
   - {fileID: 1021695346}
+  - {fileID: 1033656931}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3486,6 +3486,7 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  resultDisplayTimer: 0
 --- !u!114 &2035070395
 MonoBehaviour:
   m_ObjectHideFlags: 0

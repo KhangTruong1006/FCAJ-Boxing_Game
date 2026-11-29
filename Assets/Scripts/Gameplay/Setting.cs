@@ -12,6 +12,7 @@ public class Setting : ScriptableObject
     {
         public float duration = 90f;
         public float grace_period = 5f;
+        public float result_display_time = 3f;
     }
      
     [System.Serializable]
