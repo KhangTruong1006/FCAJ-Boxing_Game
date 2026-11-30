@@ -46,16 +46,17 @@ public class NetworkSession : MonoBehaviour
         UnityTransport transport = GetComponent<UnityTransport>();
 
         transport.UseWebSockets = true;
-        transport.UseEncryption = false;
 
         if (serverMode)
         {
-            transport.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            // Linux Dedicated Server
+            transport.SetConnectionData("127.0.0.1", 7777, "0.0.0.0");
         }
         // Change this to ec2 public ip
         else
         {
-            transport.SetConnectionData("EC2_Public_Ip", 8080);
+            // WebGl
+            transport.SetConnectionData("56.10.9.162", 7777);
         }
 
         if (serverMode)
