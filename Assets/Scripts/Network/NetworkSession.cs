@@ -46,12 +46,17 @@ public class NetworkSession : MonoBehaviour
         UnityTransport transport = GetComponent<UnityTransport>();
 
         transport.UseWebSockets = true;
+        transport.UseEncryption = false;
 
-        transport.SetConnectionData(
-            serverAddress,
-            serverPort,
-            "127.0.0.1"
-        );
+        if (serverMode)
+        {
+            transport.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+        }
+        // Change this to ec2 public ip
+        else
+        {
+            transport.SetConnectionData("EC2_Public_Ip", 8080);
+        }
 
         if (serverMode)
         {
