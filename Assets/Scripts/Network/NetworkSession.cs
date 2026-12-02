@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -13,6 +14,7 @@ public class NetworkSession : MonoBehaviour
     [SerializeField] private string matchScene = "Matching";
 
     [Header("Server Configuration")]
+    [Tooltip("Chỉ dùng khi join thẳng (không qua matchmaking)")]
     [SerializeField] private string serverAddress = "127.0.0.1";
     [SerializeField] private ushort serverPort = 7777;
 
@@ -24,18 +26,26 @@ public class NetworkSession : MonoBehaviour
 
     private readonly Dictionary<ulong, int> reservedSlots = new();
 
+    public bool IsServerMode => serverMode;
+    public int ReservedSlotCount => reservedSlots.Count;
+
     private void Awake()
     {
         DontDestroyOnLoad(gameObject);
         network = GetComponent<NetworkManager>();
+
+        // Matchmaking: tự gắn 2 component, không cần sửa scene
+        if (!TryGetComponent(out MatchmakingClient _)) gameObject.AddComponent<MatchmakingClient>();
+        if (!TryGetComponent(out ServerAgent _)) gameObject.AddComponent<ServerAgent>();
     }
 
-    private System.Collections.IEnumerator Start()
+    private IEnumerator Start()
     {
     #if UNITY_SERVER
         serverMode = true;
     #elif UNITY_EDITOR
-        serverMode = runAsServerInEditor;
+        // Multiplayer Play Mode: Editor chính làm server, các Virtual Player làm client
+        serverMode = runAsServerInEditor && !isVirtualPlayer();
     #else
         serverMode = false;
     #endif
@@ -48,18 +58,19 @@ public class NetworkSession : MonoBehaviour
         transport.UseWebSockets = true;
         transport.UseEncryption = false;
 
-        if (serverMode)
-        {
-            transport.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
-        }
-        // Change this to ec2 public ip
-        else
-        {
-            transport.SetConnectionData("EC2_Public_Ip", 8080);
-        }
+        // Mặc định hàng đợi gói tin chỉ 128: lúc vào trận (đồng bộ scene qua WebSocket) dễ tràn →
+        // "Receive queue is full" → client bị ngắt (ProtocolError). Tăng lên để đủ chỗ.
+        transport.MaxPacketQueueSize = 1024;
 
         if (serverMode)
         {
+            // Nghe trên mọi địa chỉ (0.0.0.0) để máy khác nối vào được; port đổi được bằng -port
+            ushort port = serverPort;
+            string portArg = ServerAgent.readArg("-port");
+            if (portArg != null && ushort.TryParse(portArg, out ushort p)) port = p;
+
+            transport.SetConnectionData("0.0.0.0", port, "0.0.0.0");
+
             Application.runInBackground = true;
 
             yield return SceneManager.LoadSceneAsync(matchScene);
@@ -73,7 +84,8 @@ public class NetworkSession : MonoBehaviour
                     LoadSceneMode.Single
                 );
 
-                Debug.Log("Server started successfully.");
+                Debug.Log($"Server started successfully on port {port}.");
+                GetComponent<ServerAgent>().Begin(port);
             }
         }
         else
@@ -82,18 +94,34 @@ public class NetworkSession : MonoBehaviour
         }
     }
 
-    // ===== Match =====
-    public void joinMatch()
+    private static bool isVirtualPlayer()
     {
-        if(network.IsListening || network.ShutdownInProgress)
+        // Virtual Player của Multiplayer Play Mode chạy từ thư mục Library/VP/...
+        return Application.dataPath.Replace('\\', '/').Contains("/Library/VP/");
+    }
+
+    // ===== Match =====
+    /// Join qua matchmaking: ip/port + payload (sub, matchToken) lấy từ GET /match
+    public void joinMatch(string ip, ushort port, byte[] payload)
+    {
+        if (network.IsListening || network.ShutdownInProgress)
         {
             return;
         }
+
+        GetComponent<UnityTransport>().SetConnectionData(ip, port);
+        network.NetworkConfig.ConnectionData = payload ?? Array.Empty<byte>();
 
         if (!network.StartClient())
         {
             Debug.LogError("Failed to start client");
         }
+    }
+
+    /// Join thẳng vào serverAddress:serverPort (cách cũ, dùng khi test không có matchmaking)
+    public void joinMatch()
+    {
+        joinMatch(serverAddress, serverPort, null);
     }
 
     public void leaveMatch()
@@ -104,11 +132,21 @@ public class NetworkSession : MonoBehaviour
         }
     }
 
-    // ===== Handle Connection =====
-    private void handleDisconnect(ulong clientId) 
+    /// Server: mời tất cả client ra (trận bị huỷ / NO_SHOW)
+    public void kickAll(string reason)
     {
-        if (serverMode) 
-        { 
+        if (!serverMode || !network.IsListening) return;
+        foreach (ulong id in new List<ulong>(network.ConnectedClientsIds))
+        {
+            network.DisconnectClient(id, reason);
+        }
+    }
+
+    // ===== Handle Connection =====
+    private void handleDisconnect(ulong clientId)
+    {
+        if (serverMode)
+        {
             reservedSlots.Remove(clientId);
             Debug.Log($"Client {clientId} disconnected.");
         }
@@ -141,31 +179,80 @@ public class NetworkSession : MonoBehaviour
 
     private void approveConnection(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
     {
-        GameManager gm = FindAnyObjectByType<GameManager>();
-        bool canJoin = canPlayerJoin(gm);
-        
-        response.Approved = canJoin;
-        response.CreatePlayerObject = canJoin;
-        response.Pending = false;
+        ServerAgent agent = ServerAgent.Instance;
 
-        if (!canJoin)
+        // Không có matchmaking (chưa có server key): giữ cách cũ, 2 người vào trước được chơi
+        if (agent == null || !agent.IsActive)
         {
-            response.Reason = "Match is full or unavailable.";
+            int freeSlot = reservedSlots.ContainsValue(0) ? 1 : 0;
+            finishApproval(request.ClientNetworkId, freeSlot, response);
             return;
         }
 
-        int slot = reservedSlots.ContainsValue(0) ? 1 : 0;
+        MatchJoinPayload payload = readPayload(request.Payload);
+        int slot = agent.GetSlot(payload?.sub, payload?.matchToken);
+        if (slot >= 0)
+        {
+            finishApproval(request.ClientNetworkId, slot, response);
+            return;
+        }
 
-        reservedSlots[request.ClientNetworkId] = slot;
+        // Có thể server chưa kịp nhận trận qua heartbeat → hỏi AWS ngay rồi mới quyết định
+        response.Pending = true;
+        StartCoroutine(approveAfterRefresh(agent, request.ClientNetworkId, payload, response));
+    }
+
+    private IEnumerator approveAfterRefresh(ServerAgent agent, ulong clientId, MatchJoinPayload payload, NetworkManager.ConnectionApprovalResponse response)
+    {
+        yield return agent.RefreshNow();
+        int slot = agent.GetSlot(payload?.sub, payload?.matchToken);
+        if (slot < 0)
+        {
+            reject(response, "You are not in this match.");
+            Debug.Log($"Client {clientId} rejected: wrong player or match token.");
+            yield break;
+        }
+        finishApproval(clientId, slot, response);
+    }
+
+    private void finishApproval(ulong clientId, int slot, NetworkManager.ConnectionApprovalResponse response)
+    {
+        GameManager gm = FindAnyObjectByType<GameManager>();
+
+        if (!canPlayerJoin(gm) || reservedSlots.ContainsValue(slot))
+        {
+            reject(response, "Match is full or unavailable.");
+            return;
+        }
+
+        reservedSlots[clientId] = slot;
 
         Transform spawnPoint = gm.getSpawnPoint(slot);
 
+        response.Approved = true;
+        response.CreatePlayerObject = true;
         response.Position = spawnPoint.position;
         response.Rotation = spawnPoint.rotation;
+        response.Pending = false;
 
         Debug.Log(
-            $"Client {request.ClientNetworkId} assigned slot {slot}"
+            $"Client {clientId} assigned slot {slot}"
         );
+    }
+
+    private static void reject(NetworkManager.ConnectionApprovalResponse response, string reason)
+    {
+        response.Approved = false;
+        response.CreatePlayerObject = false;
+        response.Reason = reason;
+        response.Pending = false;
+    }
+
+    private static MatchJoinPayload readPayload(byte[] data)
+    {
+        if (data == null || data.Length == 0) return null;
+        try { return JsonUtility.FromJson<MatchJoinPayload>(Encoding.UTF8.GetString(data)); }
+        catch (Exception) { return null; }
     }
 
     public int getReservedSlot(ulong clientId)
@@ -175,6 +262,6 @@ public class NetworkSession : MonoBehaviour
 
     private bool canPlayerJoin(GameManager gm)
     {
-        return gm != null && gm.IsSpawned && gm.isGracePeriod.Value && !gm.isGameEnded.Value && reservedSlots.Count < 2; 
+        return gm != null && gm.IsSpawned && gm.isGracePeriod.Value && !gm.isGameEnded.Value && reservedSlots.Count < 2;
     }
 }

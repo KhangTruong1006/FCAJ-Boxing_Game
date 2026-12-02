@@ -119,6 +119,11 @@ public class GameManager : NetworkBehaviour
         float health_2 = getPlayerHealth(1);
         string message = getResultMessage(health_1, health_2);
 
+        // Matchmaking: báo kết quả cho AWS (KO nếu có người hết máu, không thì TIMEOUT; hoà → không có người thắng)
+        int winnerSlot = health_1 > health_2 ? 0 : health_1 < health_2 ? 1 : -1;
+        string reason = (health_1 <= 0f || health_2 <= 0f) ? "KO" : "TIMEOUT";
+        ServerAgent.Instance?.ReportResult(winnerSlot, reason, getElapsedMatchTime(), health_1, health_2);
+
         showResultClientRpc(message);
     }
 
@@ -161,6 +166,12 @@ public class GameManager : NetworkBehaviour
     private void setResultDisplayTimer()
     {
         resultDisplayTimer = settings != null && settings.match != null ? settings.match.result_display_time : 3f;
+    }
+
+    private float getElapsedMatchTime()
+    {
+        float duration = settings != null && settings.match != null ? settings.match.duration : 90f;
+        return Mathf.Max(0f, duration - syncedTimer.Value);
     }
 
     public Transform getSpawnPoint(int slot)
@@ -337,6 +348,9 @@ public class GameManager : NetworkBehaviour
             int winnerSlot = slot == 0 ? 1 : 0;
 
             isGameEnded.Value = true;
+
+            // Matchmaking: người còn lại thắng vì đối thủ thoát
+            ServerAgent.Instance?.ReportResult(winnerSlot, "OPPONENT_LEFT", getElapsedMatchTime());
 
             showResultClientRpc(
                 $"Player {winnerSlot + 1} Won\nOpponent disconnected."
