@@ -20,6 +20,8 @@ public class NetworkSession : MonoBehaviour
 
     [Header("Testing")]
     [SerializeField] private bool runAsServerInEditor = true;
+    [Tooltip("Client: luôn nối wss qua CloudFront (để test trong Editor). Bản WebGL chạy https thì tự bật.")]
+    [SerializeField] private bool forceCloudFront = false;
 
     private NetworkManager network;
     private bool serverMode;
@@ -70,6 +72,7 @@ public class NetworkSession : MonoBehaviour
             if (portArg != null && ushort.TryParse(portArg, out ushort p)) port = p;
 
             transport.SetConnectionData("0.0.0.0", port, "0.0.0.0");
+            transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath; // khớp CloudFront Function
 
             Application.runInBackground = true;
 
@@ -101,15 +104,33 @@ public class NetworkSession : MonoBehaviour
     }
 
     // ===== Match =====
-    /// Join qua matchmaking: ip/port + payload (sub, matchToken) lấy từ GET /match
-    public void joinMatch(string ip, ushort port, byte[] payload)
+    /// Join qua matchmaking: ip/port/host + payload (sub, matchToken) lấy từ GET /match.
+    /// Trang https (hoặc forceCloudFront) → wss://CloudFront/ws/<host>; còn lại → ws://ip:port/ws thẳng tới server.
+    public void joinMatch(string ip, ushort port, string host, byte[] payload)
     {
         if (network.IsListening || network.ShutdownInProgress)
         {
             return;
         }
 
-        GetComponent<UnityTransport>().SetConnectionData(ip, port);
+        UnityTransport transport = GetComponent<UnityTransport>();
+        bool viaCloudFront = !string.IsNullOrEmpty(host) && shouldUseCloudFront();
+        if (viaCloudFront)
+        {
+            transport.SetConnectionData(true, MatchmakingConfig.CloudFrontDomain, 443);
+            transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath + "/" + host;
+            transport.UseEncryption = true;
+            transport.SetClientSecrets(MatchmakingConfig.CloudFrontDomain);
+        }
+        else
+        {
+            transport.SetConnectionData(true, ip, port);
+            transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath;
+            transport.UseEncryption = false;
+        }
+        Debug.Log(viaCloudFront
+            ? $"Joining via CloudFront: wss://{MatchmakingConfig.CloudFrontDomain}{transport.ConnectionData.WebSocketPath}"
+            : $"Joining directly: ws://{ip}:{port}{MatchmakingConfig.GameWebSocketPath}");
         network.NetworkConfig.ConnectionData = payload ?? Array.Empty<byte>();
 
         if (!network.StartClient())
@@ -121,7 +142,14 @@ public class NetworkSession : MonoBehaviour
     /// Join thẳng vào serverAddress:serverPort (cách cũ, dùng khi test không có matchmaking)
     public void joinMatch()
     {
-        joinMatch(serverAddress, serverPort, null);
+        joinMatch(serverAddress, serverPort, null, null);
+    }
+
+    private bool shouldUseCloudFront()
+    {
+        if (forceCloudFront || ServerAgent.readArg("-viaCloudFront") != null) return true;
+        string url = Application.absoluteURL; // WebGL: địa chỉ trang đang mở
+        return !string.IsNullOrEmpty(url) && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
     }
 
     public void leaveMatch()

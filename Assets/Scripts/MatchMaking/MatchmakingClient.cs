@@ -207,7 +207,7 @@ public class MatchmakingClient : MonoBehaviour
 
         var payload = new MatchJoinPayload { sub = sub, matchToken = m.matchToken };
         byte[] data = Encoding.UTF8.GetBytes(JsonUtility.ToJson(payload));
-        session.joinMatch(m.ip, (ushort)m.port, data);
+        session.joinMatch(m.ip, (ushort)m.port, m.host, data);
     }
 
     private void handleConnected(ulong clientId)
@@ -331,6 +331,7 @@ public class MatchmakingClient : MonoBehaviour
         public string matchId;
         public string ip;
         public int port;
+        public string host; // public DNS của server (dùng khi đi qua CloudFront)
         public string matchToken;
         public string reason;
         public string message;

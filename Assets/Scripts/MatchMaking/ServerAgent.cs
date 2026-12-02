@@ -13,7 +13,7 @@ using UnityEngine.Networking;
 //   3. file               ~/.mm-server-key   (Windows: C:\Users\<tên>\.mm-server-key)
 // Không có key → matchmaking tắt, server chạy như cũ (2 người vào trước được chơi).
 //
-// Tham số tuỳ chọn: -serverId <id>  -publicIp <ip>  (trên EC2 tự lấy từ instance metadata)
+// Tham số tuỳ chọn: -serverId <id>  -publicIp <ip>  -publicHost <dns>  (trên EC2 tự lấy từ instance metadata)
 public class ServerAgent : MonoBehaviour
 {
     public static ServerAgent Instance { get; private set; }
@@ -22,6 +22,8 @@ public class ServerAgent : MonoBehaviour
     public bool IsActive { get; private set; }
     public string ServerId { get; private set; }
     public string PublicIp { get; private set; }
+    /// Public DNS (vd ec2-1-2-3-4.ap-southeast-1.compute.amazonaws.com): CloudFront Function cần tên, không nhận IP
+    public string PublicHost { get; private set; }
     public ushort Port { get; private set; }
     public AssignedMatch CurrentMatch { get; private set; }
 
@@ -55,7 +57,7 @@ public class ServerAgent : MonoBehaviour
         }
 
         yield return resolveIdentity();
-        Debug.Log($"[ServerAgent] serverId={ServerId} publicIp={PublicIp} port={Port}");
+        Debug.Log($"[ServerAgent] serverId={ServerId} publicIp={PublicIp} publicHost={PublicHost ?? "-"} port={Port}");
 
         while (true)
         {
@@ -147,6 +149,7 @@ public class ServerAgent : MonoBehaviour
             "{\"serverId\":" + MmJson.Str(ServerId) +
             ",\"ip\":" + MmJson.Str(PublicIp) +
             ",\"port\":" + Port +
+            ",\"host\":" + MmJson.Str(PublicHost) +
             ",\"buildVersion\":" + MmJson.Str(Application.version) + "}";
         ApiResult r = null;
         yield return callApi("register", body, (x) => r = x);
@@ -211,9 +214,10 @@ public class ServerAgent : MonoBehaviour
     {
         ServerId = readArg("-serverId");
         PublicIp = readArg("-publicIp");
+        PublicHost = readArg("-publicHost");
 
         bool onCloud = !Application.isEditor && Application.platform == RuntimePlatform.LinuxServer;
-        if (onCloud && (ServerId == null || PublicIp == null))
+        if (onCloud && (ServerId == null || PublicIp == null || PublicHost == null))
         {
             // EC2 instance metadata (IMDSv2): lấy instance-id và IP public
             string token = null;
@@ -228,6 +232,7 @@ public class ServerAgent : MonoBehaviour
             {
                 if (ServerId == null) yield return readMetadata("instance-id", token, (v) => ServerId = v);
                 if (PublicIp == null) yield return readMetadata("public-ipv4", token, (v) => PublicIp = v);
+                if (PublicHost == null) yield return readMetadata("public-hostname", token, (v) => PublicHost = v);
             }
         }
 
