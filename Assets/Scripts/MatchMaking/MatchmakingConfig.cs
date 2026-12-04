@@ -15,7 +15,7 @@ public static class MatchmakingConfig
 
     // Kết nối game qua CloudFront (wss): trang https → wss://CloudFrontDomain/ws/<public DNS server>.
     // CloudFront Function mm-ws-router đọc DNS trong đường dẫn, chuyển tới server đó (port 7777, path /ws).
-    public const string CloudFrontDomain = "d1euk7ey3h84eh.cloudfront.net";
+    public const string CloudFrontDomain = "d2t9n26dud37kh.cloudfront.net";
     public const string GameWebSocketPath = "/ws"; // server nghe ở đường dẫn này
 
     public const float PollIntervalSec = 1.5f;      // client hỏi GET /match
