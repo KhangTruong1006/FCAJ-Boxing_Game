@@ -8,7 +8,7 @@ TagManager:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Background
   - Water
   - UI
   - Player 1
@@ -53,11 +53,11 @@ TagManager:
   - name: Boundary
     uniqueID: 3037219145
     locked: 0
-  - name: UI
-    uniqueID: 1345227733
-    locked: 0
   - name: Characters
     uniqueID: 4267516221
+    locked: 0
+  - name: UI
+    uniqueID: 1345227733
     locked: 0
   m_RenderingLayers:
   - Default
