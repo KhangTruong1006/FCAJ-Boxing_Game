@@ -37,8 +37,15 @@ public class NetworkSession : MonoBehaviour
         network = GetComponent<NetworkManager>();
 
         // Matchmaking: tự gắn 2 component, không cần sửa scene
-        if (!TryGetComponent(out MatchmakingClient _)) gameObject.AddComponent<MatchmakingClient>();
-        if (!TryGetComponent(out ServerAgent _)) gameObject.AddComponent<ServerAgent>();
+        if (!TryGetComponent(out MatchmakingClient _))
+        {
+            gameObject.AddComponent<MatchmakingClient>();
+        }
+
+        if (!TryGetComponent(out ServerAgent _)) 
+        {
+            gameObject.AddComponent<ServerAgent>();
+        }
     }
 
     private IEnumerator Start()
@@ -69,7 +76,11 @@ public class NetworkSession : MonoBehaviour
             // Nghe trên mọi địa chỉ (0.0.0.0) để máy khác nối vào được; port đổi được bằng -port
             ushort port = serverPort;
             string portArg = ServerAgent.readArg("-port");
-            if (portArg != null && ushort.TryParse(portArg, out ushort p)) port = p;
+
+            if (portArg != null && ushort.TryParse(portArg, out ushort p))
+            {
+                port = p;
+            }   
 
             transport.SetConnectionData("0.0.0.0", port, "0.0.0.0");
             transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath; // khớp CloudFront Function
@@ -83,9 +94,7 @@ public class NetworkSession : MonoBehaviour
 
             if (network.StartServer())
             {
-                network.SceneManager.SetClientSynchronizationMode(
-                    LoadSceneMode.Single
-                );
+                network.SceneManager.SetClientSynchronizationMode(LoadSceneMode.Single);
 
                 Debug.Log($"Server started successfully on port {port}.");
                 GetComponent<ServerAgent>().Begin(port);
@@ -115,6 +124,7 @@ public class NetworkSession : MonoBehaviour
 
         UnityTransport transport = GetComponent<UnityTransport>();
         bool viaCloudFront = !string.IsNullOrEmpty(host) && shouldUseCloudFront();
+
         if (viaCloudFront)
         {
             transport.SetConnectionData(true, MatchmakingConfig.CloudFrontDomain, 443);
@@ -122,12 +132,14 @@ public class NetworkSession : MonoBehaviour
             transport.UseEncryption = true;
             transport.SetClientSecrets(MatchmakingConfig.CloudFrontDomain);
         }
+
         else
         {
             transport.SetConnectionData(true, ip, port);
             transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath;
             transport.UseEncryption = false;
         }
+
         Debug.Log(viaCloudFront
             ? $"Joining via CloudFront: wss://{MatchmakingConfig.CloudFrontDomain}{transport.ConnectionData.WebSocketPath}"
             : $"Joining directly: ws://{ip}:{port}{MatchmakingConfig.GameWebSocketPath}");
@@ -147,8 +159,12 @@ public class NetworkSession : MonoBehaviour
 
     private bool shouldUseCloudFront()
     {
-        if (forceCloudFront || ServerAgent.readArg("-viaCloudFront") != null) return true;
+        if (forceCloudFront || ServerAgent.readArg("-viaCloudFront") != null)
+        {
+            return true;
+        }
         string url = Application.absoluteURL; // WebGL: địa chỉ trang đang mở
+
         return !string.IsNullOrEmpty(url) && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -163,7 +179,10 @@ public class NetworkSession : MonoBehaviour
     /// Server: mời tất cả client ra (trận bị huỷ / NO_SHOW)
     public void kickAll(string reason)
     {
-        if (!serverMode || !network.IsListening) return;
+        if (!serverMode || !network.IsListening) {
+            return;
+        }
+
         foreach (ulong id in new List<ulong>(network.ConnectedClientsIds))
         {
             network.DisconnectClient(id, reason);
@@ -219,6 +238,7 @@ public class NetworkSession : MonoBehaviour
 
         MatchJoinPayload payload = readPayload(request.Payload);
         int slot = agent.GetSlot(payload?.sub, payload?.matchToken);
+
         if (slot >= 0)
         {
             finishApproval(request.ClientNetworkId, slot, response);
@@ -234,12 +254,14 @@ public class NetworkSession : MonoBehaviour
     {
         yield return agent.RefreshNow();
         int slot = agent.GetSlot(payload?.sub, payload?.matchToken);
+
         if (slot < 0)
         {
             reject(response, "You are not in this match.");
             Debug.Log($"Client {clientId} rejected: wrong player or match token.");
             yield break;
         }
+
         finishApproval(clientId, slot, response);
     }
 
@@ -263,9 +285,7 @@ public class NetworkSession : MonoBehaviour
         response.Rotation = spawnPoint.rotation;
         response.Pending = false;
 
-        Debug.Log(
-            $"Client {clientId} assigned slot {slot}"
-        );
+        Debug.Log($"Client {clientId} assigned slot {slot}");
     }
 
     private static void reject(NetworkManager.ConnectionApprovalResponse response, string reason)
@@ -278,9 +298,20 @@ public class NetworkSession : MonoBehaviour
 
     private static MatchJoinPayload readPayload(byte[] data)
     {
-        if (data == null || data.Length == 0) return null;
-        try { return JsonUtility.FromJson<MatchJoinPayload>(Encoding.UTF8.GetString(data)); }
-        catch (Exception) { return null; }
+        if (data == null || data.Length == 0)
+        {
+            return null;
+        }   
+
+        try 
+        { 
+            return JsonUtility.FromJson<MatchJoinPayload>(Encoding.UTF8.GetString(data)); 
+        }
+        
+        catch (Exception) 
+        { 
+            return null; 
+        }
     }
 
     public int getReservedSlot(ulong clientId)

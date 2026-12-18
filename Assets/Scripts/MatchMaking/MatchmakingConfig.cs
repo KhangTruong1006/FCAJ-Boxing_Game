@@ -30,9 +30,14 @@ public static class MmJson
 {
     public static string Str(string s)
     {
-        if (s == null) return "null";
+        if (s == null)
+        {
+            return "null";
+        }
+
         var sb = new StringBuilder(s.Length + 2);
         sb.Append('"');
+        
         foreach (char c in s)
         {
             switch (c)
@@ -42,13 +47,24 @@ public static class MmJson
                 case '\n': sb.Append("\\n"); break;
                 case '\r': sb.Append("\\r"); break;
                 case '\t': sb.Append("\\t"); break;
+                
                 default:
-                    if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
-                    else sb.Append(c);
+                    if (c < 0x20)
+                    {
+                        sb.Append("\\u").Append(((int)c).ToString("x4"));
+                    }
+
+                    else
+                    {
+                        sb.Append(c);
+                    }
+
                     break;
             }
         }
+
         sb.Append('"');
+
         return sb.ToString();
     }
 
@@ -56,9 +72,19 @@ public static class MmJson
 
     public static T Parse<T>(string text) where T : class
     {
-        if (string.IsNullOrEmpty(text)) return null;
-        try { return JsonUtility.FromJson<T>(text); }
-        catch (Exception) { return null; }
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        try 
+        { 
+            return JsonUtility.FromJson<T>(text); 
+        }
+        catch (Exception) 
+        { 
+            return null; 
+        }
     }
 
     public static UnityWebRequest Request(string method, string url, string jsonBody, string contentType = "application/json")
@@ -68,11 +94,13 @@ public static class MmJson
             downloadHandler = new DownloadHandlerBuffer(),
             timeout = MatchmakingConfig.RequestTimeoutSec,
         };
+
         if (jsonBody != null)
         {
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(jsonBody));
             req.SetRequestHeader("Content-Type", contentType);
         }
+
         return req;
     }
 }

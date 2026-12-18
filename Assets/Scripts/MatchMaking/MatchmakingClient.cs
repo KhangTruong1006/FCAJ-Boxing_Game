@@ -40,7 +40,11 @@ public class MatchmakingClient : MonoBehaviour
 
     private void OnEnable()
     {
-        if (network == null) network = GetComponent<NetworkManager>();
+        if (network == null)
+        {
+            network = GetComponent<NetworkManager>();
+        }
+
         if (network != null)
         {
             network.OnClientConnectedCallback += handleConnected;
@@ -60,13 +64,21 @@ public class MatchmakingClient : MonoBehaviour
     // ===== Đăng nhập =====
     public void Login(string user, string pass)
     {
-        if (CurrentState != State.LoggedOut) return;
+        if (CurrentState != State.LoggedOut)
+        {
+            return;
+        }
+
         StartCoroutine(loginRoutine(user, pass));
     }
 
     public void Logout()
     {
-        if (CurrentState == State.Searching) CancelSearch();
+        if (CurrentState == State.Searching)
+        {
+            CancelSearch();
+        }
+
         idToken = null;
         sub = null;
         Username = null;
@@ -117,20 +129,33 @@ public class MatchmakingClient : MonoBehaviour
     // ===== Tìm trận =====
     public void FindMatch()
     {
-        if (CurrentState != State.Idle) return;
+        if (CurrentState != State.Idle)
+        {
+            return;
+        }
+
         if (Time.realtimeSinceStartup > tokenExpiresAt)
         {
             Logout();
             StatusText = "Session expired. Please sign in again.";
             return;
         }
+
         searchRoutine = StartCoroutine(findMatchRoutine());
     }
 
     public void CancelSearch()
     {
-        if (CurrentState != State.Searching) return;
-        if (searchRoutine != null) StopCoroutine(searchRoutine);
+        if (CurrentState != State.Searching)
+        {
+            return;
+        }
+
+        if (searchRoutine != null)
+        {
+            StopCoroutine(searchRoutine);
+        }
+
         searchRoutine = null;
         StartCoroutine(cancelRoutine());
     }
@@ -142,35 +167,68 @@ public class MatchmakingClient : MonoBehaviour
 
         ApiResult r = null;
         yield return callApi("POST", (x) => r = x);
+
         // 200: WAITING hoặc MATCHED ngay · 409: đã có vé đang chờ → cứ poll tiếp
-        if (r.code == 401) { sessionExpired(); yield break; }
+        if (r.code == 401) 
+        { 
+            sessionExpired(); 
+            yield break; 
+        }
+
         if (r.code != 200 && r.code != 409)
         {
             searchFailed($"Cannot start search ({describe(r)})");
             yield break;
         }
-        if (r.data != null && r.data.status == "MATCHED") { connectToMatch(r.data); yield break; }
+
+        if (r.data != null && r.data.status == "MATCHED") 
+        { 
+            connectToMatch(r.data); 
+            yield break; 
+        }
 
         float start = Time.realtimeSinceStartup;
         int networkErrors = 0;
+
         while (Time.realtimeSinceStartup - start < MatchmakingConfig.FindMatchTimeoutSec)
         {
             yield return new WaitForSecondsRealtime(MatchmakingConfig.PollIntervalSec);
+
             int seconds = Mathf.FloorToInt(Time.realtimeSinceStartup - start);
             StatusText = $"Finding a match... {seconds}s";
 
             yield return callApi("GET", (x) => r = x);
-            if (r.code == 401) { sessionExpired(); yield break; }
+
+            if (r.code == 401) 
+            { 
+                sessionExpired(); 
+                yield break; 
+            }
+
             if (r.code == 0 || r.code >= 500)
             {
-                if (++networkErrors >= 5) { searchFailed($"Network problem ({describe(r)})"); yield break; }
+                if (++networkErrors >= 5) 
+                { 
+                    searchFailed($"Network problem ({describe(r)})"); 
+                    yield break; 
+                }
+
                 continue; // lỗi mạng thoáng qua: thử lại lần poll sau
             }
+
             networkErrors = 0;
 
             string status = r.data?.status;
-            if (status == "MATCHED") { connectToMatch(r.data); yield break; }
-            if (status == "WAITING") continue;
+            if (status == "MATCHED") 
+            { 
+                connectToMatch(r.data); 
+                yield break; 
+            }
+
+            if (status == "WAITING")
+            {
+                continue;
+            }
 
             searchFailed($"Search stopped ({status ?? describe(r)})"); // EXPIRED, CANCELLED, ENDED, NONE
             yield break;
@@ -187,14 +245,19 @@ public class MatchmakingClient : MonoBehaviour
     {
         StatusText = "Cancelling...";
         ApiResult r = null;
+
         yield return callApi("DELETE", (x) => r = x);
 
         // 409 + MATCHED: vừa được ghép đúng lúc bấm huỷ → vào trận luôn
         if (r.code == 409 && r.data?.status == "MATCHED")
         {
             yield return callApi("GET", (x) => r = x);
-            if (r.data?.status == "MATCHED") { connectToMatch(r.data); yield break; }
+            if (r.data?.status == "MATCHED") 
+            { 
+                connectToMatch(r.data); yield break; 
+            }
         }
+
         CurrentState = State.Idle;
         StatusText = "Search cancelled";
     }
@@ -212,7 +275,11 @@ public class MatchmakingClient : MonoBehaviour
 
     private void handleConnected(ulong clientId)
     {
-        if (network.IsServer) return;
+        if (network.IsServer)
+        {
+            return;
+        }
+
         if (CurrentState == State.Connecting)
         {
             CurrentState = State.InMatch;
@@ -222,10 +289,15 @@ public class MatchmakingClient : MonoBehaviour
 
     private void handleClientStopped(bool wasHost)
     {
-        if (CurrentState != State.Connecting && CurrentState != State.InMatch) return;
+        if (CurrentState != State.Connecting && CurrentState != State.InMatch)
+        {
+            return;
+        }
+
         string reason = network.DisconnectReason;
         bool wasConnecting = CurrentState == State.Connecting;
         CurrentState = State.Idle;
+        
         StatusText = wasConnecting
             ? "Could not join the match" + (string.IsNullOrEmpty(reason) ? "" : $": {reason}")
             : "Match finished";
@@ -254,7 +326,9 @@ public class MatchmakingClient : MonoBehaviour
         using (var req = MmJson.Request(method, MatchmakingConfig.ApiBaseUrl + "/match", body))
         {
             req.SetRequestHeader("Authorization", "Bearer " + idToken);
+            
             yield return req.SendWebRequest();
+            
             done(new ApiResult
             {
                 code = req.responseCode,
@@ -276,11 +350,13 @@ public class MatchmakingClient : MonoBehaviour
             string part = jwt.Split('.')[1].Replace('-', '+').Replace('_', '/');
             part = part.PadRight(part.Length + (4 - part.Length % 4) % 4, '=');
             string json = Encoding.UTF8.GetString(Convert.FromBase64String(part));
+            
             return JsonUtility.FromJson<JwtPayload>(json).sub;
         }
         catch (Exception e)
         {
             Debug.LogError("[Matchmaking] Cannot read sub from token: " + e.Message);
+            
             return null;
         }
     }
@@ -288,8 +364,14 @@ public class MatchmakingClient : MonoBehaviour
     // ===== Khung test (OnGUI) =====
     private void OnGUI()
     {
-        if (!showDebugGui || session == null || session.IsServerMode) return;
-        if (CurrentState == State.InMatch) return;
+        if (!showDebugGui || session == null || session.IsServerMode)
+        {
+            return;
+        }
+        if (CurrentState == State.InMatch)
+        {
+            return;
+        }
 
         GUILayout.BeginArea(new Rect(10, 10, 300, 200), GUI.skin.box);
         GUILayout.Label("Matchmaking (test)");
@@ -300,18 +382,38 @@ public class MatchmakingClient : MonoBehaviour
             case State.LoggedOut:
                 GUILayout.Label("Username");
                 guiUser = GUILayout.TextField(guiUser);
+               
                 GUILayout.Label("Password");
                 guiPass = GUILayout.PasswordField(guiPass, '*');
-                if (GUILayout.Button("Sign in")) Login(guiUser.Trim(), guiPass);
+                
+                if (GUILayout.Button("Sign in"))
+                {
+                    Login(guiUser.Trim(), guiPass);
+                }
                 break;
+
             case State.Idle:
-                if (GUILayout.Button("Find match")) FindMatch();
-                if (GUILayout.Button("Sign out")) Logout();
+                if (GUILayout.Button("Find match"))
+                {
+                    FindMatch();
+                }
+
+                if (GUILayout.Button("Sign out"))
+                {
+                    Logout();
+                }
+
                 break;
+
             case State.Searching:
-                if (GUILayout.Button("Cancel")) CancelSearch();
+                if (GUILayout.Button("Cancel"))
+                {
+                    CancelSearch();
+                }
+
                 break;
         }
+
         GUILayout.EndArea();
     }
 
