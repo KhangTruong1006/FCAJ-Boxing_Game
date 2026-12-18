@@ -128,7 +128,7 @@ public class NetworkSession : MonoBehaviour
         if (viaCloudFront)
         {
             transport.SetConnectionData(true, MatchmakingConfig.CloudFrontDomain, 443);
-            transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath + "/" + host;
+            transport.ConnectionData.WebSocketPath = MatchmakingConfig.GameWebSocketPath + "/" + host + "/" + port; // nhiều trận/máy: /ws/<host>/<port>            
             transport.UseEncryption = true;
             transport.SetClientSecrets(MatchmakingConfig.CloudFrontDomain);
         }
