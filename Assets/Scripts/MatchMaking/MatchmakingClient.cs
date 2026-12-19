@@ -3,6 +3,9 @@ using System.Collections;
 using System.Text;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 // Phía CLIENT: đăng nhập Cognito → POST /match → poll GET /match → nối vào ip:port được giao.
 // Tự được thêm vào GameObject NetworkManager bởi NetworkSession (không cần kéo vào scene).
@@ -50,6 +53,8 @@ public class MatchmakingClient : MonoBehaviour
             network.OnClientConnectedCallback += handleConnected;
             network.OnClientStopped += handleClientStopped;
         }
+
+        SceneManager.sceneLoaded += bindMenuButtons; // gắn nút UI mới mỗi khi load scene
     }
 
     private void OnDisable()
@@ -59,6 +64,28 @@ public class MatchmakingClient : MonoBehaviour
             network.OnClientConnectedCallback -= handleConnected;
             network.OnClientStopped -= handleClientStopped;
         }
+        
+        SceneManager.sceneLoaded -= bindMenuButtons;
+
+        
+    }
+    // Nút Logout_Btn (UI của Khang) gọi cùng hàm với nút "Sign out" tạm. Gắn bằng code để không sửa file scene.
+    private void bindMenuButtons(Scene scene, LoadSceneMode mode)
+    {
+        bindButton("Logout_Btn", Logout);
+    }
+
+    private static void bindButton(string objectName, UnityAction action)
+    {
+        GameObject go = GameObject.Find(objectName); // chỉ tìm object đang active
+        Button button = go != null ? go.GetComponent<Button>() : null;
+        if (button == null)
+        {
+            return;
+        }
+
+        button.onClick.RemoveListener(action); // tránh gắn 2 lần
+        button.onClick.AddListener(action);
     }
 
     // ===== Đăng nhập =====
