@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.Runtime.InteropServices;
 
 // Phía CLIENT: đăng nhập Cognito → POST /match → poll GET /match → nối vào ip:port được giao.
 // Tự được thêm vào GameObject NetworkManager bởi NetworkSession (không cần kéo vào scene).
@@ -13,6 +14,23 @@ using UnityEngine.UI;
 // Login / FindMatch / CancelSearch / Logout.
 public class MatchmakingClient : MonoBehaviour
 {
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+[DllImport("__Internal")]
+private static extern string CognitoGetSessionJson();
+
+[DllImport("__Internal")]
+private static extern void CognitoRefreshSession();
+
+[DllImport("__Internal")]
+private static extern int CognitoGetRefreshStatus();
+
+[DllImport("__Internal")]
+private static extern void CognitoSignOut();
+
+#endif
+
+
     public enum State { LoggedOut, LoggingIn, Idle, Searching, Connecting, InMatch }
 
     public static MatchmakingClient Instance { get; private set; }
@@ -69,6 +87,26 @@ public class MatchmakingClient : MonoBehaviour
 
         
     }
+    private void Start()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    if (!ImportBrowserSession(true))
+    {
+        CurrentState = State.LoggedOut;
+
+        StatusText =
+            "Authentication session is unavailable.";
+
+        CognitoSignOut();
+
+        return;
+    }
+
+    Debug.Log("[Authentication] Signed in successfully.");
+
+#endif
+    }
     // Nút Logout_Btn (UI của Khang) gọi cùng hàm với nút "Sign out" tạm. Gắn bằng code để không sửa file scene.
     private void bindMenuButtons(Scene scene, LoadSceneMode mode)
     {
@@ -101,15 +139,33 @@ public class MatchmakingClient : MonoBehaviour
 
     public void Logout()
     {
-        if (CurrentState == State.Searching)
+        if (CurrentState != State.Idle &&
+            CurrentState != State.LoggedOut)
         {
-            CancelSearch();
+            return;
         }
 
+        ClearLocalSession();
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    CognitoSignOut();
+
+#endif
+    }
+
+    private void ClearLocalSession()
+    {
         idToken = null;
+
         sub = null;
+
         Username = null;
+
+        tokenExpiresAt = 0f;
+
         CurrentState = State.LoggedOut;
+
         StatusText = "Sign in to play";
     }
 
@@ -161,12 +217,19 @@ public class MatchmakingClient : MonoBehaviour
             return;
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
+
         if (Time.realtimeSinceStartup > tokenExpiresAt)
         {
             Logout();
-            StatusText = "Session expired. Please sign in again.";
+
+            StatusText =
+                "Session expired. Please sign in again.";
+
             return;
         }
+
+#endif
 
         searchRoutine = StartCoroutine(findMatchRoutine());
     }
@@ -275,6 +338,13 @@ public class MatchmakingClient : MonoBehaviour
 
         yield return callApi("DELETE", (x) => r = x);
 
+        // Unauthorized: token hết hạn → về trạng thái đăng nhập lại
+        if (r.code == 401)
+        {
+            sessionExpired();
+            yield break;
+        }
+
         // 409 + MATCHED: vừa được ghép đúng lúc bấm huỷ → vào trận luôn
         if (r.code == 409 && r.data?.status == "MATCHED")
         {
@@ -332,9 +402,17 @@ public class MatchmakingClient : MonoBehaviour
 
     private void sessionExpired()
     {
-        Logout();
-        StatusText = "Session expired. Please sign in again.";
         searchRoutine = null;
+
+        ClearLocalSession();
+
+        StatusText = "Session expired. Please sign in again.";
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    CognitoSignOut();
+
+#endif
     }
 
     private void searchFailed(string message)
@@ -347,20 +425,64 @@ public class MatchmakingClient : MonoBehaviour
     // ===== Gọi API /match =====
     private class ApiResult { public long code; public MatchResponse data; public string error; }
 
-    private IEnumerator callApi(string method, Action<ApiResult> done)
+    private IEnumerator callApi(
+        string method,
+        Action<ApiResult> done)
     {
-        string body = method == "POST" ? "{}" : null;
-        using (var req = MmJson.Request(method, MatchmakingConfig.ApiBaseUrl + "/match", body))
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    if (Time.realtimeSinceStartup >= tokenExpiresAt)
+    {
+        CognitoRefreshSession();
+
+        float refreshStarted =
+            Time.realtimeSinceStartup;
+
+        while (
+            CognitoGetRefreshStatus() == 0 &&
+            Time.realtimeSinceStartup - refreshStarted < 15f)
         {
-            req.SetRequestHeader("Authorization", "Bearer " + idToken);
-            
+            yield return null;
+        }
+
+        if (CognitoGetRefreshStatus() != 1 ||
+            !ImportBrowserSession(false))
+        {
+            done(new ApiResult
+            {
+                code = 401,
+                error = "Authentication session could not be renewed."
+            });
+
+            yield break;
+        }
+    }
+
+#endif
+
+        string body = method == "POST" ? "{}" : null;
+
+        using (var req = MmJson.Request(
+            method,
+            MatchmakingConfig.ApiBaseUrl + "/match",
+            body))
+        {
+            req.SetRequestHeader(
+                "Authorization",
+                "Bearer " + idToken
+            );
+
             yield return req.SendWebRequest();
-            
+
             done(new ApiResult
             {
                 code = req.responseCode,
-                data = MmJson.Parse<MatchResponse>(req.downloadHandler.text),
-                error = req.error,
+
+                data = MmJson.Parse<MatchResponse>(
+                    req.downloadHandler.text
+                ),
+
+                error = req.error
             });
         }
     }
@@ -388,9 +510,73 @@ public class MatchmakingClient : MonoBehaviour
         }
     }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+private bool ImportBrowserSession(bool initialLogin)
+{
+    string json = CognitoGetSessionJson();
+
+    BrowserSession browser =
+        MmJson.Parse<BrowserSession>(json);
+
+    if (browser == null ||
+        string.IsNullOrEmpty(browser.idToken))
+    {
+        return false;
+    }
+
+    string userId = readSubFromJwt(browser.idToken);
+
+    if (string.IsNullOrEmpty(userId) ||
+        userId != browser.sub)
+    {
+        return false;
+    }
+
+    if (!initialLogin && sub != userId)
+    {
+        return false;
+    }
+
+    long remainingSeconds =
+        browser.expiresAt -
+        DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+    if (remainingSeconds <= 0)
+    {
+        return false;
+    }
+
+    idToken = browser.idToken;
+
+    sub = userId;
+
+    Username = browser.username;
+
+    tokenExpiresAt =
+        Time.realtimeSinceStartup +
+        remainingSeconds - 60f;
+
+    if (initialLogin)
+    {
+        CurrentState = State.Idle;
+
+        StatusText = $"Signed in as {Username}";
+    }
+
+    return true;
+}
+
+#endif
+
     // ===== Khung test (OnGUI) =====
     private void OnGUI()
     {
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            return;
+        }
+
         if (!showDebugGui || session == null || session.IsServerMode)
         {
             return;
@@ -442,6 +628,16 @@ public class MatchmakingClient : MonoBehaviour
         }
 
         GUILayout.EndArea();
+    }
+
+    // ===== Token =====
+    [Serializable]
+    private class BrowserSession
+    {
+        public string idToken;
+        public string username;
+        public string sub;
+        public long expiresAt;
     }
 
     // ===== JSON =====
