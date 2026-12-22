@@ -7,12 +7,12 @@ public class JoinMenu : MonoBehaviour
     public void Join()
     {
         MatchmakingClient mm = MatchmakingClient.Instance;
-        if (mm != null && mm.CurrentState == MatchmakingClient.State.Idle)
+        if (mm == null || mm.CurrentState != MatchmakingClient.State.Idle)
         {
-            mm.FindMatch();
             return;
         }
 
-        NetworkManager.Singleton.GetComponent<NetworkSession>().joinMatch();
+        mm.FindMatch();
+        //NetworkManager.Singleton.GetComponent<NetworkSession>().joinMatch();
     }
 }

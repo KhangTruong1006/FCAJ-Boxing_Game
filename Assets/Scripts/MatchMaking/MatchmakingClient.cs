@@ -13,6 +13,23 @@ using UnityEngine.UI;
 // Login / FindMatch / CancelSearch / Logout.
 public class MatchmakingClient : MonoBehaviour
 {
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+[DllImport("__Internal")]
+private static extern string CognitoGetSessionJson();
+
+[DllImport("__Internal")]
+private static extern void CognitoRefreshSession();
+
+[DllImport("__Internal")]
+private static extern int CognitoGetRefreshStatus();
+
+[DllImport("__Internal")]
+private static extern void CognitoSignOut();
+
+#endif
+
+
     public enum State { LoggedOut, LoggingIn, Idle, Searching, Connecting, InMatch }
 
     public static MatchmakingClient Instance { get; private set; }
@@ -64,12 +81,31 @@ public class MatchmakingClient : MonoBehaviour
             network.OnClientConnectedCallback -= handleConnected;
             network.OnClientStopped -= handleClientStopped;
         }
-        
-        SceneManager.sceneLoaded -= bindMenuButtons;
 
-        
+        SceneManager.sceneLoaded -= bindMenuButtons;
     }
-        private Button cancelButton; // Cancel_Btn ẩn sẵn trong scene, chỉ hiện khi đang tìm trận
+    private void Start()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    if (!ImportBrowserSession(true))
+    {
+        CurrentState = State.LoggedOut;
+
+        StatusText =
+            "Authentication session is unavailable.";
+
+        CognitoSignOut();
+
+        return;
+    }
+
+    Debug.Log("[Authentication] Signed in successfully.");
+
+#endif
+    }
+
+    private Button cancelButton; // Cancel_Btn ẩn sẵn trong scene, chỉ hiện khi đang tìm trận
     private Button joinButton;
     private Button logoutButton;
     private TextMeshProUGUI searchTimeText; // tạo bằng code, là con của Cancel_Btn
@@ -181,15 +217,33 @@ public class MatchmakingClient : MonoBehaviour
 
     public void Logout()
     {
-        if (CurrentState == State.Searching)
+        if (CurrentState != State.Idle &&
+            CurrentState != State.LoggedOut)
         {
-            CancelSearch();
+            return;
         }
 
+        ClearLocalSession();
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    CognitoSignOut();
+
+#endif
+    }
+
+    private void ClearLocalSession()
+    {
         idToken = null;
+
         sub = null;
+
         Username = null;
+
+        tokenExpiresAt = 0f;
+
         CurrentState = State.LoggedOut;
+
         StatusText = "Sign in to play";
     }
 
@@ -241,12 +295,19 @@ public class MatchmakingClient : MonoBehaviour
             return;
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
+
         if (Time.realtimeSinceStartup > tokenExpiresAt)
         {
             Logout();
-            StatusText = "Session expired. Please sign in again.";
+
+            StatusText =
+                "Session expired. Please sign in again.";
+
             return;
         }
+
+#endif
 
         searchRoutine = StartCoroutine(findMatchRoutine());
     }
@@ -278,10 +339,10 @@ public class MatchmakingClient : MonoBehaviour
         yield return callApi("POST", (x) => r = x);
 
         // 200: WAITING hoặc MATCHED ngay · 409: đã có vé đang chờ → cứ poll tiếp
-        if (r.code == 401) 
-        { 
-            sessionExpired(); 
-            yield break; 
+        if (r.code == 401)
+        {
+            sessionExpired();
+            yield break;
         }
 
         if (r.code != 200 && r.code != 409)
@@ -290,10 +351,10 @@ public class MatchmakingClient : MonoBehaviour
             yield break;
         }
 
-        if (r.data != null && r.data.status == "MATCHED") 
-        { 
-            connectToMatch(r.data); 
-            yield break; 
+        if (r.data != null && r.data.status == "MATCHED")
+        {
+            connectToMatch(r.data);
+            yield break;
         }
 
         float start = Time.realtimeSinceStartup;
@@ -308,18 +369,18 @@ public class MatchmakingClient : MonoBehaviour
 
             yield return callApi("GET", (x) => r = x);
 
-            if (r.code == 401) 
-            { 
-                sessionExpired(); 
-                yield break; 
+            if (r.code == 401)
+            {
+                sessionExpired();
+                yield break;
             }
 
             if (r.code == 0 || r.code >= 500)
             {
-                if (++networkErrors >= 5) 
-                { 
-                    searchFailed($"Network problem ({describe(r)})"); 
-                    yield break; 
+                if (++networkErrors >= 5)
+                {
+                    searchFailed($"Network problem ({describe(r)})");
+                    yield break;
                 }
 
                 continue; // lỗi mạng thoáng qua: thử lại lần poll sau
@@ -328,10 +389,10 @@ public class MatchmakingClient : MonoBehaviour
             networkErrors = 0;
 
             string status = r.data?.status;
-            if (status == "MATCHED") 
-            { 
-                connectToMatch(r.data); 
-                yield break; 
+            if (status == "MATCHED")
+            {
+                connectToMatch(r.data);
+                yield break;
             }
 
             if (status == "WAITING")
@@ -357,13 +418,20 @@ public class MatchmakingClient : MonoBehaviour
 
         yield return callApi("DELETE", (x) => r = x);
 
+        // Unauthorized: token hết hạn → về trạng thái đăng nhập lại
+        if (r.code == 401)
+        {
+            sessionExpired();
+            yield break;
+        }
+
         // 409 + MATCHED: vừa được ghép đúng lúc bấm huỷ → vào trận luôn
         if (r.code == 409 && r.data?.status == "MATCHED")
         {
             yield return callApi("GET", (x) => r = x);
-            if (r.data?.status == "MATCHED") 
-            { 
-                connectToMatch(r.data); yield break; 
+            if (r.data?.status == "MATCHED")
+            {
+                connectToMatch(r.data); yield break;
             }
         }
 
@@ -406,7 +474,7 @@ public class MatchmakingClient : MonoBehaviour
         string reason = network.DisconnectReason;
         bool wasConnecting = CurrentState == State.Connecting;
         CurrentState = State.Idle;
-        
+
         StatusText = wasConnecting
             ? "Could not join the match" + (string.IsNullOrEmpty(reason) ? "" : $": {reason}")
             : "Match finished";
@@ -414,9 +482,17 @@ public class MatchmakingClient : MonoBehaviour
 
     private void sessionExpired()
     {
-        Logout();
-        StatusText = "Session expired. Please sign in again.";
         searchRoutine = null;
+
+        ClearLocalSession();
+
+        StatusText = "Session expired. Please sign in again.";
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    CognitoSignOut();
+
+#endif
     }
 
     private void searchFailed(string message)
@@ -429,20 +505,64 @@ public class MatchmakingClient : MonoBehaviour
     // ===== Gọi API /match =====
     private class ApiResult { public long code; public MatchResponse data; public string error; }
 
-    private IEnumerator callApi(string method, Action<ApiResult> done)
+    private IEnumerator callApi(
+        string method,
+        Action<ApiResult> done)
     {
-        string body = method == "POST" ? "{}" : null;
-        using (var req = MmJson.Request(method, MatchmakingConfig.ApiBaseUrl + "/match", body))
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    if (Time.realtimeSinceStartup >= tokenExpiresAt)
+    {
+        CognitoRefreshSession();
+
+        float refreshStarted =
+            Time.realtimeSinceStartup;
+
+        while (
+            CognitoGetRefreshStatus() == 0 &&
+            Time.realtimeSinceStartup - refreshStarted < 15f)
         {
-            req.SetRequestHeader("Authorization", "Bearer " + idToken);
-            
+            yield return null;
+        }
+
+        if (CognitoGetRefreshStatus() != 1 ||
+            !ImportBrowserSession(false))
+        {
+            done(new ApiResult
+            {
+                code = 401,
+                error = "Authentication session could not be renewed."
+            });
+
+            yield break;
+        }
+    }
+
+#endif
+
+        string body = method == "POST" ? "{}" : null;
+
+        using (var req = MmJson.Request(
+            method,
+            MatchmakingConfig.ApiBaseUrl + "/match",
+            body))
+        {
+            req.SetRequestHeader(
+                "Authorization",
+                "Bearer " + idToken
+            );
+
             yield return req.SendWebRequest();
-            
+
             done(new ApiResult
             {
                 code = req.responseCode,
-                data = MmJson.Parse<MatchResponse>(req.downloadHandler.text),
-                error = req.error,
+
+                data = MmJson.Parse<MatchResponse>(
+                    req.downloadHandler.text
+                ),
+
+                error = req.error
             });
         }
     }
@@ -459,20 +579,84 @@ public class MatchmakingClient : MonoBehaviour
             string part = jwt.Split('.')[1].Replace('-', '+').Replace('_', '/');
             part = part.PadRight(part.Length + (4 - part.Length % 4) % 4, '=');
             string json = Encoding.UTF8.GetString(Convert.FromBase64String(part));
-            
+
             return JsonUtility.FromJson<JwtPayload>(json).sub;
         }
         catch (Exception e)
         {
             Debug.LogError("[Matchmaking] Cannot read sub from token: " + e.Message);
-            
+
             return null;
         }
     }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+private bool ImportBrowserSession(bool initialLogin)
+{
+    string json = CognitoGetSessionJson();
+
+    BrowserSession browser =
+        MmJson.Parse<BrowserSession>(json);
+
+    if (browser == null ||
+        string.IsNullOrEmpty(browser.idToken))
+    {
+        return false;
+    }
+
+    string userId = readSubFromJwt(browser.idToken);
+
+    if (string.IsNullOrEmpty(userId) ||
+        userId != browser.sub)
+    {
+        return false;
+    }
+
+    if (!initialLogin && sub != userId)
+    {
+        return false;
+    }
+
+    long remainingSeconds =
+        browser.expiresAt -
+        DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+    if (remainingSeconds <= 0)
+    {
+        return false;
+    }
+
+    idToken = browser.idToken;
+
+    sub = userId;
+
+    Username = browser.username;
+
+    tokenExpiresAt =
+        Time.realtimeSinceStartup +
+        remainingSeconds - 60f;
+
+    if (initialLogin)
+    {
+        CurrentState = State.Idle;
+
+        StatusText = $"Signed in as {Username}";
+    }
+
+    return true;
+}
+
+#endif
+
     // ===== Khung test (OnGUI) =====
     private void OnGUI()
     {
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            return;
+        }
+
         if (!showDebugGui || session == null || session.IsServerMode)
         {
             return;
@@ -491,10 +675,10 @@ public class MatchmakingClient : MonoBehaviour
             case State.LoggedOut:
                 GUILayout.Label("Username");
                 guiUser = GUILayout.TextField(guiUser);
-               
+
                 GUILayout.Label("Password");
                 guiPass = GUILayout.PasswordField(guiPass, '*');
-                
+
                 if (GUILayout.Button("Sign in"))
                 {
                     Login(guiUser.Trim(), guiPass);
@@ -526,8 +710,19 @@ public class MatchmakingClient : MonoBehaviour
         GUILayout.EndArea();
     }
 
+    // ===== Token =====
+    [Serializable]
+    private class BrowserSession
+    {
+        public string idToken;
+        public string username;
+        public string sub;
+        public long expiresAt;
+    }
+
     // ===== JSON =====
-    [Serializable] private class CognitoAuthResponse
+    [Serializable]
+    private class CognitoAuthResponse
     {
         public CognitoAuthResult AuthenticationResult;
         public string ChallengeName;
@@ -536,7 +731,8 @@ public class MatchmakingClient : MonoBehaviour
     [Serializable] private class CognitoAuthResult { public string IdToken; public int ExpiresIn; }
     [Serializable] private class JwtPayload { public string sub; }
 
-    [Serializable] public class MatchResponse
+    [Serializable]
+    public class MatchResponse
     {
         public string status;
         public string matchId;
