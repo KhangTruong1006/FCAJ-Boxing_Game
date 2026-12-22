@@ -6,6 +6,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.Runtime.InteropServices;
 
 // Phía CLIENT: đăng nhập Cognito → POST /match → poll GET /match → nối vào ip:port được giao.
 // Tự được thêm vào GameObject NetworkManager bởi NetworkSession (không cần kéo vào scene).
