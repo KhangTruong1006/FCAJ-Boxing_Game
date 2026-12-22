@@ -1,9 +1,9 @@
 using System;
 using System.Collections;
 using System.Text;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -70,17 +70,30 @@ public class MatchmakingClient : MonoBehaviour
         
     }
         private Button cancelButton; // Cancel_Btn ẩn sẵn trong scene, chỉ hiện khi đang tìm trận
+    private Button joinButton;
+    private Button logoutButton;
+    private TextMeshProUGUI searchTimeText; // tạo bằng code, là con của Cancel_Btn
+    private float searchStartedAt;
+    private int shownSeconds = -1;
 
     // Gắn nút UI của Khang bằng code để không sửa file scene.
     private void bindMenuButtons(Scene scene, LoadSceneMode mode)
     {
-        bindButton("Logout_Btn", Logout);
+        joinButton = findButtonIncludingInactive("Join_Btn");
+        logoutButton = findButtonIncludingInactive("Logout_Btn"); // giữ tham chiếu để ẩn/hiện
+        if (logoutButton != null)
+        {
+            logoutButton.onClick.RemoveListener(Logout);
+            logoutButton.onClick.AddListener(Logout);
+        }
 
         cancelButton = findButtonIncludingInactive("Cancel_Btn"); // GameObject.Find không thấy object đang ẩn
         if (cancelButton != null)
         {
             cancelButton.onClick.RemoveListener(CancelSearch); // tránh gắn 2 lần
             cancelButton.onClick.AddListener(CancelSearch);
+            searchTimeText = getOrCreateSearchTimeText(cancelButton.transform);
+            shownSeconds = -1;
         }
     }
 
@@ -96,32 +109,63 @@ public class MatchmakingClient : MonoBehaviour
         return null;
     }
 
-    private void Update()
+    // Dòng chữ nhỏ nằm ngay dưới Cancel_Btn, tự ẩn/hiện theo nút
+    private static TextMeshProUGUI getOrCreateSearchTimeText(Transform parent)
     {
-        if (cancelButton == null) // null cả khi scene đã bị huỷ
+        const string objectName = "SearchTime_Text";
+        Transform old = parent.Find(objectName);
+        if (old != null)
         {
-            return;
+            return old.GetComponent<TextMeshProUGUI>();
         }
 
-        bool show = CurrentState == State.Searching;
-        if (cancelButton.gameObject.activeSelf != show)
+        var go = new GameObject(objectName, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f); // mép dưới của nút
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -10f);
+        rect.sizeDelta = new Vector2(500f, 40f);
+
+        var text = go.AddComponent<TextMeshProUGUI>();
+        var buttonLabel = parent.GetComponentInChildren<TMP_Text>(true);
+        if (buttonLabel != null && buttonLabel != text)
         {
-            cancelButton.gameObject.SetActive(show);
+            text.font = buttonLabel.font; // cùng font với chữ trên nút
+        }
+        text.fontSize = 28f;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = Color.white;
+        text.raycastTarget = false; // không chặn click
+        return text;
+    }
+
+    private void Update()
+    {
+        // Đang tìm / đang nối vào trận: ẩn Join và Logout
+        bool busy = CurrentState == State.Searching || CurrentState == State.Connecting;
+        setVisible(joinButton, !busy);
+        setVisible(logoutButton, !busy);
+        setVisible(cancelButton, CurrentState == State.Searching);
+
+        if (CurrentState == State.Searching && searchTimeText != null)
+        {
+            int seconds = Mathf.FloorToInt(Time.realtimeSinceStartup - searchStartedAt);
+            if (seconds != shownSeconds) // chỉ đổi chữ khi sang giây mới
+            {
+                shownSeconds = seconds;
+                searchTimeText.text = $"Finding a match... {seconds}s";
+            }
         }
     }
 
-    
-    private static void bindButton(string objectName, UnityAction action)
+    private static void setVisible(Button button, bool visible)
     {
-        GameObject go = GameObject.Find(objectName); // chỉ tìm object đang active
-        Button button = go != null ? go.GetComponent<Button>() : null;
-        if (button == null)
+        if (button != null && button.gameObject.activeSelf != visible) // null cả khi scene đã bị huỷ
         {
-            return;
+            button.gameObject.SetActive(visible);
         }
-
-        button.onClick.RemoveListener(action); // tránh gắn 2 lần
-        button.onClick.AddListener(action);
     }
 
     // ===== Đăng nhập =====
@@ -226,6 +270,8 @@ public class MatchmakingClient : MonoBehaviour
     private IEnumerator findMatchRoutine()
     {
         CurrentState = State.Searching;
+        searchStartedAt = Time.realtimeSinceStartup;
+        shownSeconds = -1;
         StatusText = "Finding a match...";
 
         ApiResult r = null;
