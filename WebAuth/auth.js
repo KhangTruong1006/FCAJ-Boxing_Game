@@ -37,7 +37,7 @@ Amplify.configure({
     }
 });
 
-cognitoUserPoolsTokenProvider().setKeyValueStorage(sessionStorage);
+cognitoUserPoolsTokenProvider.setKeyValueStorage(sessionStorage);
 
 // Session management
 let currentSession = null;

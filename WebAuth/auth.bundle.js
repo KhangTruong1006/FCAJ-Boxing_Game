@@ -7019,7 +7019,7 @@
           }
         }
       });
-      cognitoUserPoolsTokenProvider().setKeyValueStorage(sessionStorage);
+      cognitoUserPoolsTokenProvider.setKeyValueStorage(sessionStorage);
       var currentSession = null;
       var refreshStatus = -1;
       async function readSession(forceRefresh = false) {
