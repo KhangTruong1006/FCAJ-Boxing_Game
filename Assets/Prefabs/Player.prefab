@@ -85,8 +85,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: -27451075
+  m_SortingLayer: 5
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 1126093787276767474, guid: 0fb10ae702c9930428f7fcca799bf9e7, type: 3}
@@ -242,8 +242,6 @@ MonoBehaviour:
   attackDamage: 0
   attackSpeed: 0
   attackRange: 0
-  maxStamina: 0
-  currentStamina: 0
   MaxHealth:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
@@ -264,6 +262,11 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 100
+  SyncedSlot:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: -1
 --- !u!114 &4772181302067343941
 MonoBehaviour:
   m_ObjectHideFlags: 0
