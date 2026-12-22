@@ -69,12 +69,48 @@ public class MatchmakingClient : MonoBehaviour
 
         
     }
-    // Nút Logout_Btn (UI của Khang) gọi cùng hàm với nút "Sign out" tạm. Gắn bằng code để không sửa file scene.
+        private Button cancelButton; // Cancel_Btn ẩn sẵn trong scene, chỉ hiện khi đang tìm trận
+
+    // Gắn nút UI của Khang bằng code để không sửa file scene.
     private void bindMenuButtons(Scene scene, LoadSceneMode mode)
     {
         bindButton("Logout_Btn", Logout);
+
+        cancelButton = findButtonIncludingInactive("Cancel_Btn"); // GameObject.Find không thấy object đang ẩn
+        if (cancelButton != null)
+        {
+            cancelButton.onClick.RemoveListener(CancelSearch); // tránh gắn 2 lần
+            cancelButton.onClick.AddListener(CancelSearch);
+        }
     }
 
+    private static Button findButtonIncludingInactive(string objectName)
+    {
+        foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include))
+        {
+            if (b.name == objectName)
+            {
+                return b;
+            }
+        }
+        return null;
+    }
+
+    private void Update()
+    {
+        if (cancelButton == null) // null cả khi scene đã bị huỷ
+        {
+            return;
+        }
+
+        bool show = CurrentState == State.Searching;
+        if (cancelButton.gameObject.activeSelf != show)
+        {
+            cancelButton.gameObject.SetActive(show);
+        }
+    }
+
+    
     private static void bindButton(string objectName, UnityAction action)
     {
         GameObject go = GameObject.Find(objectName); // chỉ tìm object đang active
