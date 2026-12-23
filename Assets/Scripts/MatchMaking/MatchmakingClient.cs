@@ -6,6 +6,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.Runtime.InteropServices;
 
 // Phía CLIENT: đăng nhập Cognito → POST /match → poll GET /match → nối vào ip:port được giao.
 // Tự được thêm vào GameObject NetworkManager bởi NetworkSession (không cần kéo vào scene).
@@ -21,18 +22,78 @@ public class MatchmakingClient : MonoBehaviour
     public string StatusText { get; private set; } = "Sign in to play";
     public string Username { get; private set; }
 
-    [SerializeField] private bool showDebugGui = true;
 
     private NetworkSession session;
     private NetworkManager network;
-    private string idToken;
+    private string accessToken;
     private string sub;
     private float tokenExpiresAt;
     private Coroutine searchRoutine;
 
-    // ô nhập của khung test
-    private string guiUser = "";
-    private string guiPass = "";
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+[DllImport("__Internal")]
+private static extern void CognitoLogout();
+
+#endif
+
+    [Serializable]
+    private class BrowserAuthSession
+    {
+        public string accessToken;
+        public string username;
+        public int expiresIn;
+    }
+
+    public void ReceiveBrowserSession(string json)
+    {
+        BrowserAuthSession authSession =
+            JsonUtility.FromJson<BrowserAuthSession>(json);
+
+        if (authSession == null ||
+            string.IsNullOrEmpty(authSession.accessToken) ||
+            authSession.expiresIn <= 0)
+        {
+            Debug.LogWarning("Invalid authentication session.");
+            return;
+        }
+
+        string playerId =
+            readSubFromJwt(authSession.accessToken);
+
+        if (string.IsNullOrEmpty(playerId))
+        {
+            Debug.LogWarning("Player identity not found.");
+            return;
+        }
+
+        // Do not switch accounts during an active session.
+        if (!string.IsNullOrEmpty(sub) && sub != playerId)
+        {
+            Debug.LogWarning("Unexpected player identity.");
+            return;
+        }
+
+        accessToken = authSession.accessToken;
+        sub = playerId;
+        Username = authSession.username;
+
+        tokenExpiresAt =
+            Time.realtimeSinceStartup + authSession.expiresIn;
+
+        // Initial authentication only.
+        // A token refresh must not interrupt a match.
+
+        if (CurrentState == State.LoggedOut ||
+            CurrentState == State.LoggingIn)
+        {
+            CurrentState = State.Idle;
+            StatusText = $"Signed in as {Username}";
+        }
+
+        Debug.Log("Browser authentication session received.");
+    }
 
     private void Awake()
     {
@@ -144,10 +205,10 @@ public class MatchmakingClient : MonoBehaviour
     private void Update()
     {
         // Đang tìm / đang nối vào trận: ẩn Join và Logout
-        bool busy = CurrentState == State.Searching || CurrentState == State.Connecting;
-        setVisible(joinButton, !busy);
-        setVisible(logoutButton, !busy);
-        setVisible(cancelButton, CurrentState == State.Searching);
+        
+        setVisible(joinButton,CurrentState == State.Idle);
+        setVisible(logoutButton,CurrentState == State.Idle);
+        setVisible(cancelButton,CurrentState == State.Searching);
 
         if (CurrentState == State.Searching && searchTimeText != null)
         {
@@ -169,70 +230,34 @@ public class MatchmakingClient : MonoBehaviour
     }
 
     // ===== Đăng nhập =====
-    public void Login(string user, string pass)
+    public void Logout()
     {
-        if (CurrentState != State.LoggedOut)
+        // Require the player to leave or cancel
+        // an active match/search first.
+        if (CurrentState != State.Idle)
         {
             return;
         }
 
-        StartCoroutine(loginRoutine(user, pass));
+        ClearAuthenticationSession();
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    CognitoLogout();
+
+#endif
     }
 
-    public void Logout()
+    private void ClearAuthenticationSession()
     {
-        if (CurrentState == State.Searching)
-        {
-            CancelSearch();
-        }
-
-        idToken = null;
+        accessToken = null;
         sub = null;
         Username = null;
+        tokenExpiresAt = 0f;
+
         CurrentState = State.LoggedOut;
         StatusText = "Sign in to play";
     }
-
-    private IEnumerator loginRoutine(string user, string pass)
-    {
-        CurrentState = State.LoggingIn;
-        StatusText = "Signing in...";
-
-        string url = $"https://cognito-idp.{MatchmakingConfig.CognitoRegion}.amazonaws.com/";
-        string body =
-            "{\"AuthFlow\":\"USER_PASSWORD_AUTH\"," +
-            "\"ClientId\":" + MmJson.Str(MatchmakingConfig.CognitoClientId) + "," +
-            "\"AuthParameters\":{\"USERNAME\":" + MmJson.Str(user) + ",\"PASSWORD\":" + MmJson.Str(pass) + "}}";
-
-        using (var req = MmJson.Request("POST", url, body, "application/x-amz-json-1.1"))
-        {
-            req.SetRequestHeader("X-Amz-Target", "AWSCognitoIdentityProviderService.InitiateAuth");
-            yield return req.SendWebRequest();
-
-            var resp = MmJson.Parse<CognitoAuthResponse>(req.downloadHandler.text);
-            string token = resp?.AuthenticationResult?.IdToken;
-
-            if (!string.IsNullOrEmpty(token))
-            {
-                idToken = token;
-                sub = readSubFromJwt(token);
-                tokenExpiresAt = Time.realtimeSinceStartup + Mathf.Max(60, resp.AuthenticationResult.ExpiresIn) - 60f;
-                Username = user;
-                CurrentState = State.Idle;
-                StatusText = $"Signed in as {user}";
-                yield break;
-            }
-
-            CurrentState = State.LoggedOut;
-            if (resp != null && resp.ChallengeName == "NEW_PASSWORD_REQUIRED")
-                StatusText = "This account must set a new password first.";
-            else if (req.responseCode == 0)
-                StatusText = "Cannot reach the login server: " + req.error;
-            else
-                StatusText = "Sign in failed: " + (resp?.message ?? req.error);
-        }
-    }
-
     // ===== Tìm trận =====
     public void FindMatch()
     {
@@ -414,9 +439,18 @@ public class MatchmakingClient : MonoBehaviour
 
     private void sessionExpired()
     {
-        Logout();
-        StatusText = "Session expired. Please sign in again.";
         searchRoutine = null;
+
+        ClearAuthenticationSession();
+
+        StatusText =
+            "Session expired. Please sign in again.";
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+
+    CognitoLogout();
+
+#endif
     }
 
     private void searchFailed(string message)
@@ -434,7 +468,7 @@ public class MatchmakingClient : MonoBehaviour
         string body = method == "POST" ? "{}" : null;
         using (var req = MmJson.Request(method, MatchmakingConfig.ApiBaseUrl + "/match", body))
         {
-            req.SetRequestHeader("Authorization", "Bearer " + idToken);
+            req.SetRequestHeader("Authorization", "Bearer " + accessToken);
             
             yield return req.SendWebRequest();
             
@@ -470,70 +504,7 @@ public class MatchmakingClient : MonoBehaviour
         }
     }
 
-    // ===== Khung test (OnGUI) =====
-    private void OnGUI()
-    {
-        if (!showDebugGui || session == null || session.IsServerMode)
-        {
-            return;
-        }
-        if (CurrentState == State.InMatch)
-        {
-            return;
-        }
-
-        GUILayout.BeginArea(new Rect(10, 10, 300, 200), GUI.skin.box);
-        GUILayout.Label("Matchmaking (test)");
-        GUILayout.Label(StatusText);
-
-        switch (CurrentState)
-        {
-            case State.LoggedOut:
-                GUILayout.Label("Username");
-                guiUser = GUILayout.TextField(guiUser);
-               
-                GUILayout.Label("Password");
-                guiPass = GUILayout.PasswordField(guiPass, '*');
-                
-                if (GUILayout.Button("Sign in"))
-                {
-                    Login(guiUser.Trim(), guiPass);
-                }
-                break;
-
-            case State.Idle:
-                if (GUILayout.Button("Find match"))
-                {
-                    FindMatch();
-                }
-
-                if (GUILayout.Button("Sign out"))
-                {
-                    Logout();
-                }
-
-                break;
-
-            case State.Searching:
-                if (GUILayout.Button("Cancel"))
-                {
-                    CancelSearch();
-                }
-
-                break;
-        }
-
-        GUILayout.EndArea();
-    }
-
     // ===== JSON =====
-    [Serializable] private class CognitoAuthResponse
-    {
-        public CognitoAuthResult AuthenticationResult;
-        public string ChallengeName;
-        public string message;
-    }
-    [Serializable] private class CognitoAuthResult { public string IdToken; public int ExpiresIn; }
     [Serializable] private class JwtPayload { public string sub; }
 
     [Serializable] public class MatchResponse
