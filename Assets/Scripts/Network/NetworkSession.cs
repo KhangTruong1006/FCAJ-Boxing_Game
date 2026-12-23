@@ -231,8 +231,7 @@ public class NetworkSession : MonoBehaviour
         // Không có matchmaking (chưa có server key): giữ cách cũ, 2 người vào trước được chơi
         if (agent == null || !agent.IsActive)
         {
-            int freeSlot = reservedSlots.ContainsValue(0) ? 1 : 0;
-            finishApproval(request.ClientNetworkId, freeSlot, response);
+            reject(response,"Server is not ready for authenticated matches.");
             return;
         }
 
