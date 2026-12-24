@@ -8,15 +8,15 @@ TagManager:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Background
   - Water
   - UI
   - Player 1
   - Player 2
   - Ground
   - Boundary
-  - 
-  - 
+  - Fence
+  - Spectator
   - 
   - 
   - 
@@ -41,8 +41,26 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Spectator
+    uniqueID: 3082426079
+    locked: 0
+  - name: Fence
+    uniqueID: 1920377653
+    locked: 0
+  - name: Ground
+    uniqueID: 3408238947
+    locked: 0
+  - name: Boundary
+    uniqueID: 3037219145
+    locked: 0
   - name: Characters
     uniqueID: 4267516221
+    locked: 0
+  - name: Player 1
+    uniqueID: 3762682183
+    locked: 0
+  - name: Player 2
+    uniqueID: 2099684605
     locked: 0
   - name: UI
     uniqueID: 1345227733
