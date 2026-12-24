@@ -71,15 +71,16 @@ public class GameManager : NetworkBehaviour
     // ===== Timer =====
     private void runGraceTimer()
     {
-        if (!isGracePeriod.Value || !areBothPlayersRegistered())
+        if (isGameEnded.Value ||!isGracePeriod.Value || !areBothPlayersRegistered())
         {
             return;
         }
 
         if (syncedGraceTimer.Value > 0f)
         {
-            syncedGraceTimer.Value = Mathf.Max(0f, syncedGraceTimer.Value - Time.deltaTime);
+            syncedGraceTimer.Value = Mathf.Max(0f,syncedGraceTimer.Value - Time.deltaTime);
         }
+
         else
         {
             syncedGraceTimer.Value = 0f;
@@ -315,10 +316,11 @@ public class GameManager : NetworkBehaviour
 
     public void unregisterPlayer(int slot, PlayerStats stats)
     {
-        if (!IsServer || slot < 0 || slot > 1)
+        if (!IsServer || slot < 0 || slot >= players.Length)
         {
             return;
         }
+
         if (players[slot] != stats)
         {
             return;
@@ -328,34 +330,33 @@ public class GameManager : NetworkBehaviour
 
         UpdatePlayerCount();
 
+        // No players remaining.
         if (registeredPlayerCount.Value == 0)
         {
+            // Close an unfinished AWS match if necessary.
+            if (!isGameEnded.Value)
+            {
+                ServerAgent.Instance?.ReportResult( -1, MatchmakingStrings.Server.NoShow, getElapsedMatchTime());
+            }
+
             resetMatch();
             return;
         }
 
+        // Prevent processing the same match result twice.
         if (isGameEnded.Value)
         {
             return;
         }
 
-        if (isGracePeriod.Value)
-        {
-            setSyncedGraceTimer();
-        }
-        else
-        {
-            int winnerSlot = slot == 0 ? 1 : 0;
+        // End the match regardless of the grace period.
+        isGameEnded.Value = true;
 
-            isGameEnded.Value = true;
+        int winnerSlot = 1 - slot;
 
-            // Matchmaking: người còn lại thắng vì đối thủ thoát
-            ServerAgent.Instance?.ReportResult(winnerSlot, "OPPONENT_LEFT", getElapsedMatchTime());
+        ServerAgent.Instance?.ReportResult(winnerSlot, MatchmakingStrings.Server.OpponentLeft,getElapsedMatchTime());
 
-            showResultClientRpc(
-                $"Player {winnerSlot + 1} Won\nOpponent disconnected."
-            );
-        }
+        showResultClientRpc(MatchmakingStrings.Menu.OpponentLeftResult(winnerSlot));
     }
 
     private void resetMatch()
