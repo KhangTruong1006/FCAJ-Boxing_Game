@@ -1,5 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
+using Unity.Collections;
+using System.Text;
 
 public class PlayerStats : NetworkBehaviour
 {
@@ -16,6 +18,14 @@ public class PlayerStats : NetworkBehaviour
     public NetworkVariable<float> Health = new NetworkVariable<float>(100f);
     public NetworkVariable<float> MaxStamina = new NetworkVariable<float>(100f);
     public NetworkVariable<float> CurrentStamina = new NetworkVariable<float>(100f);
+    
+    public NetworkVariable<FixedString512Bytes> SyncedUsername = new NetworkVariable<FixedString512Bytes>(
+        default,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public string playerUsername => SyncedUsername.Value.ToString();
 
     private float regenDelayTimer;
     private float staminaRegenCooldown;
@@ -65,8 +75,10 @@ public class PlayerStats : NetworkBehaviour
         Health.OnValueChanged += handleHealthChanged;
         CurrentStamina.OnValueChanged += handleStaminaChanged;
         SyncedSlot.OnValueChanged += handleSlotChanged;
+        SyncedUsername.OnValueChanged += handleUsernameChanged;
 
         RefreshStatsUI();
+        submitLocalUsername();
     }
 
     public override void OnNetworkDespawn()
@@ -74,6 +86,7 @@ public class PlayerStats : NetworkBehaviour
         Health.OnValueChanged -= handleHealthChanged;
         CurrentStamina.OnValueChanged -= handleStaminaChanged;
         SyncedSlot.OnValueChanged -= handleSlotChanged;
+        SyncedUsername.OnValueChanged -= handleUsernameChanged;
 
         if (IsServer && gameManager != null && gameManager.IsSpawned && !NetworkManager.ShutdownInProgress)
         {
@@ -267,5 +280,60 @@ public class PlayerStats : NetworkBehaviour
             CurrentStamina.Value,
             MaxStamina.Value
         );
+
+        gameManager.syncUsernameUI(
+            playerSlot,
+            playerUsername
+        );
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void submitUsernameRpc(string username)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return;
+        }
+
+        // Prevent overwriting the username if it has already been set
+        if (SyncedUsername.Value.Length > 0)
+        {
+            return;
+        }
+
+        username = username.Trim();
+
+        if (Encoding.UTF8.GetByteCount(username) > 509)
+        {
+            return;
+        }
+
+        SyncedUsername.Value = new FixedString512Bytes(username);
+    }
+
+    private void submitLocalUsername()
+    {
+        if (!IsClient || !IsOwner)
+        {
+            return;
+        }
+
+        string username = MatchmakingClient.Instance?.Username;
+
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            submitUsernameRpc(username);
+        }
+    }
+
+    private void handleUsernameChanged(FixedString512Bytes previousValue,FixedString512Bytes newValue)
+    {
+        if (gameManager != null && playerSlot >= 0)
+        {
+            gameManager.syncUsernameUI(
+                playerSlot,
+                newValue.ToString()
+            );
+        }
     }
 }
