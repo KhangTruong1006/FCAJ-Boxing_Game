@@ -41,6 +41,9 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Background
+    uniqueID: 60661529
+    locked: 0
   - name: Spectator
     uniqueID: 3082426079
     locked: 0
@@ -55,12 +58,6 @@ TagManager:
     locked: 0
   - name: Characters
     uniqueID: 4267516221
-    locked: 0
-  - name: Player 1
-    uniqueID: 3762682183
-    locked: 0
-  - name: Player 2
-    uniqueID: 2099684605
     locked: 0
   - name: UI
     uniqueID: 1345227733
