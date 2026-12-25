@@ -259,6 +259,94 @@ TextureImporter:
       name: stage-tileset_64x64_6
       rect:
         serializedVersion: 2
+        x: 384
+        y: 576
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 284c269055845d94e844e30fe4923997
+      internalID: -194737717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_7
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 576
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c12f3ee958f077144862ad4eabb1cbfb
+      internalID: -1007992555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_8
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 576
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c85456e6297063b4a976af102261340e
+      internalID: -1376224204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_9
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 576
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38bd458785f1c754db97faa99120d793
+      internalID: 173804010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_10
+      rect:
+        serializedVersion: 2
         x: 0
         y: 512
         width: 64
@@ -271,14 +359,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 37670faf7fc90aa4fb7399b88541e4b1
-      internalID: -194737717
+      spriteID: a8c63519c78c94b4cbb3bb2aa1ef84a3
+      internalID: -117479194
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_7
+      name: stage-tileset_64x64_11
       rect:
         serializedVersion: 2
         x: 64
@@ -293,14 +381,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f3c0dce7ef52f1145b237ad493fcee48
-      internalID: -1007992555
+      spriteID: 445b512c72c9a5745b0d5f98b8d34968
+      internalID: -934873345
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_8
+      name: stage-tileset_64x64_12
       rect:
         serializedVersion: 2
         x: 128
@@ -315,14 +403,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9ccda09430e75b2478c2e1d61ddaf093
-      internalID: -1376224204
+      spriteID: da935e08797de384a92f83f9cbb64d53
+      internalID: 211656980
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_9
+      name: stage-tileset_64x64_13
       rect:
         serializedVersion: 2
         x: 192
@@ -337,14 +425,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9075132638078394b9d8f86cb4a1b0d5
-      internalID: 173804010
+      spriteID: fe0d19d9cc735bb408583f94de11ac28
+      internalID: 741737914
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_10
+      name: stage-tileset_64x64_14
       rect:
         serializedVersion: 2
         x: 256
@@ -359,14 +447,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 3d320117d937f0c48bd09ff84b95ee56
-      internalID: -117479194
+      spriteID: 05d1f6a1c230ea946a1f5a0cd56d4daf
+      internalID: 47403987
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_11
+      name: stage-tileset_64x64_15
       rect:
         serializedVersion: 2
         x: 320
@@ -381,95 +469,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d4af2369f699a28419c7f7b5c2c68638
-      internalID: -934873345
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_12
-      rect:
-        serializedVersion: 2
-        x: 384
-        y: 512
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 4a4ff34e98566d14e9f058d6f63c0166
-      internalID: 211656980
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_13
-      rect:
-        serializedVersion: 2
-        x: 448
-        y: 512
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 4f46067c97cda9647b527fccc4ac2f99
-      internalID: 741737914
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_14
-      rect:
-        serializedVersion: 2
-        x: 512
-        y: 512
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 1c3f28ac6d0b2d149942bcb6dda2d7b2
-      internalID: 47403987
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_15
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 448
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: ec154f17fd73faa46a307f3fdebbfd17
+      spriteID: 04da9794aeff7ec47be07667e6dc7cdd
       internalID: -1673877382
       vertices: []
       indices: 
@@ -479,8 +479,8 @@ TextureImporter:
       name: stage-tileset_64x64_16
       rect:
         serializedVersion: 2
-        x: 64
-        y: 448
+        x: 384
+        y: 512
         width: 64
         height: 64
       alignment: 0
@@ -491,7 +491,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d18d53d1b82d4f4439b7b92cb07cdfa8
+      spriteID: 3c5f4fee54cba144da5ad9bcdae3076a
       internalID: -548103154
       vertices: []
       indices: 
@@ -501,8 +501,8 @@ TextureImporter:
       name: stage-tileset_64x64_17
       rect:
         serializedVersion: 2
-        x: 128
-        y: 448
+        x: 448
+        y: 512
         width: 64
         height: 64
       alignment: 0
@@ -513,7 +513,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 37fa67dbce7bfb14ba8005be6aec741a
+      spriteID: 8e153bd1ac4ced64fa66c4093e5e786b
       internalID: -1991116830
       vertices: []
       indices: 
@@ -523,8 +523,8 @@ TextureImporter:
       name: stage-tileset_64x64_18
       rect:
         serializedVersion: 2
-        x: 192
-        y: 448
+        x: 512
+        y: 512
         width: 64
         height: 64
       alignment: 0
@@ -535,7 +535,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: aab699ae573650340b2d80bacb8fc25b
+      spriteID: f2ab2b27598f04749bbc7f6753c41666
       internalID: -646670557
       vertices: []
       indices: 
@@ -545,6 +545,116 @@ TextureImporter:
       name: stage-tileset_64x64_19
       rect:
         serializedVersion: 2
+        x: 576
+        y: 512
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f43b3ae2c91809e48bbff82ca9c5ef45
+      internalID: 1816754130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 87a42a000fbdc3745b254202adb8cc03
+      internalID: -1655804768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_21
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c49f6f9c984011d4da7e5a42bd648d98
+      internalID: -1806643666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_22
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6fdfbbbaa2d3e94f9fc50e07ef9a944
+      internalID: -2057704600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_23
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60bf5c317aed24748b9209542bb15644
+      internalID: -928994408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_24
+      rect:
+        serializedVersion: 2
         x: 256
         y: 448
         width: 64
@@ -557,80 +667,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9630e1f17a3809942a95ec87a97aea7d
-      internalID: 1816754130
+      spriteID: ff5f64da19e164d4e87234563955f41a
+      internalID: 1166911830
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_20
-      rect:
-        serializedVersion: 2
-        x: 384
-        y: 448
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 76ef5b4bc0b2e4944a5487f138cbcbc4
-      internalID: -1655804768
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_21
-      rect:
-        serializedVersion: 2
-        x: 448
-        y: 448
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: fbbc747cc8f701f419506aaf41245402
-      internalID: -1806643666
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_22
-      rect:
-        serializedVersion: 2
-        x: 512
-        y: 448
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: cd0538bb40f75e84a87ae8062fffc404
-      internalID: -2057704600
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_23
+      name: stage-tileset_64x64_25
       rect:
         serializedVersion: 2
         x: 0
@@ -645,14 +689,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d8b5c2976807c48499576b58aae4d5ae
-      internalID: -928994408
+      spriteID: 129d75343c0d5564c8932cdc1078940e
+      internalID: 980566566
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_24
+      name: stage-tileset_64x64_26
       rect:
         serializedVersion: 2
         x: 64
@@ -667,14 +711,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: cd148cc84c87f9045bd79040f8cd0a91
-      internalID: 1166911830
+      spriteID: 006ef0ef0404dc04eae82c9e3240cafd
+      internalID: 1152449597
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_25
+      name: stage-tileset_64x64_27
       rect:
         serializedVersion: 2
         x: 128
@@ -689,14 +733,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2afe4a82ccc80fb4085e413a0c165611
-      internalID: 980566566
+      spriteID: 8f86621d3dde86d48a5c16b364e486e1
+      internalID: 1597661704
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_26
+      name: stage-tileset_64x64_28
       rect:
         serializedVersion: 2
         x: 192
@@ -711,14 +755,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8cc6d50d4ca20ea4a9f08c0a31c3bfc4
-      internalID: 1152449597
+      spriteID: 4a646524aba496e4895ac7eb2f390c70
+      internalID: -1586775638
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_27
+      name: stage-tileset_64x64_29
       rect:
         serializedVersion: 2
         x: 256
@@ -733,51 +777,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8f58faa13b0f0f542946a80619f137c6
-      internalID: 1597661704
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_28
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 320
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 270aaa0da3499c84eb8b516bc955b4de
-      internalID: -1586775638
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_29
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 320
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b6ecc75362ed63b469e85568b0b0b25d
+      spriteID: 2923569a02afbca4e8d24badcaede861
       internalID: 591134540
       vertices: []
       indices: 
@@ -787,6 +787,50 @@ TextureImporter:
       name: stage-tileset_64x64_30
       rect:
         serializedVersion: 2
+        x: 0
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da88b5f9ed755f144961207540a8d10e
+      internalID: -49835896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_31
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3dcd1e88b4ed48b4ea5afacbe1bb5f86
+      internalID: 679072815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_32
+      rect:
+        serializedVersion: 2
         x: 128
         y: 320
         width: 64
@@ -799,51 +843,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a9045b0d1916b4b4a87748dd182bfe0b
-      internalID: -49835896
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_31
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 256
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 6e087693020756b4390bbc8cecb5c555
-      internalID: 679072815
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: stage-tileset_64x64_32
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 256
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 307ac3438db35fc4788bb16c289aa457
+      spriteID: b9d0f5be3cba11b4e8264a455507057e
       internalID: 1353587302
       vertices: []
       indices: 
@@ -853,6 +853,50 @@ TextureImporter:
       name: stage-tileset_64x64_33
       rect:
         serializedVersion: 2
+        x: 0
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab19a65872fdcf44aa36a658e0330456
+      internalID: -1675481537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_34
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 670039a4dc483504183149d06ce94c40
+      internalID: 1018159792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: stage-tileset_64x64_35
+      rect:
+        serializedVersion: 2
         x: 128
         y: 256
         width: 64
@@ -865,14 +909,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 59456f7572d94824386d31366a75435f
-      internalID: -1675481537
+      spriteID: ba188d24db158514bbbd199c2a670279
+      internalID: -1965237907
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_34
+      name: stage-tileset_64x64_36
       rect:
         serializedVersion: 2
         x: 0
@@ -887,14 +931,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 247ff61c51da2b147a6bdf4d465eeb40
-      internalID: 1018159792
+      spriteID: 530bf9b03bfbcbe468a60b58cb10aef1
+      internalID: 1911792232
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_35
+      name: stage-tileset_64x64_37
       rect:
         serializedVersion: 2
         x: 64
@@ -909,14 +953,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 4511e795da8bbfd48b78610f4efe02d6
-      internalID: -1965237907
+      spriteID: 557901a11894b374b97ec795f3d5d16c
+      internalID: 94550704
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: stage-tileset_64x64_36
+      name: stage-tileset_64x64_38
       rect:
         serializedVersion: 2
         x: 128
@@ -931,8 +975,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9c4e3cb3c801b1140bb619c79349c98c
-      internalID: 1911792232
+      spriteID: 7d7c14e17ef65ff4cbc07bfe73bc95a1
+      internalID: -1545594089
       vertices: []
       indices: 
       edges: []
@@ -984,6 +1028,8 @@ TextureImporter:
       stage-tileset_64x64_34: 1018159792
       stage-tileset_64x64_35: -1965237907
       stage-tileset_64x64_36: 1911792232
+      stage-tileset_64x64_37: 94550704
+      stage-tileset_64x64_38: -1545594089
       stage-tileset_64x64_4: -775052736
       stage-tileset_64x64_5: 1533190717
       stage-tileset_64x64_6: -194737717
