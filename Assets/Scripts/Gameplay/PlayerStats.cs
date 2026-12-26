@@ -15,7 +15,7 @@ public class PlayerStats : NetworkBehaviour
     public NetworkVariable<float> MaxHealth = new NetworkVariable<float>(100f);
     public NetworkVariable<float> Health = new NetworkVariable<float>(100f);
     public NetworkVariable<float> MaxStamina = new NetworkVariable<float>(100f);
-    public NetworkVariable<float> CurrentStamina = new NetworkVariable<float>(100f);
+    public NetworkVariable<float> CurrentStamina = new NetworkVariable<float>(100f);   
 
     private float regenDelayTimer;
     private float staminaRegenCooldown;

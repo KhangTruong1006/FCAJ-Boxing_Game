@@ -9,6 +9,7 @@ public class UIController : MonoBehaviour
     [SerializeField] public GameObject resultPanel;
     [SerializeField] private GameManager gameManager;
     [SerializeField] private TextMeshProUGUI timerText, resultText;
+    [SerializeField] private TextMeshProUGUI usernameText1, usernameText2;
 
     private void Awake()
     {
