@@ -73,27 +73,4 @@ public class UIController : MonoBehaviour
             timerText.text = "Waitings...";
         }
     }
-
-    public void displayUsername(int slot, string username)
-    {
-        TextMeshProUGUI target = null;
-
-        if (slot == 0)
-        {
-            target = usernameText1;
-        }
-
-        else if (slot == 1)
-        {
-            target = usernameText2;
-        }
-
-        if (target == null)
-        {
-            return;
-        }
-
-        target.richText = false;
-        target.text = string.IsNullOrWhiteSpace(username)? $"Player {slot + 1}" : username;
-    }
 }

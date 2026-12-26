@@ -256,16 +256,6 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    public void syncUsernameUI(int slot, string username)
-    {
-        if (ui == null)
-        {
-            return;
-        }
-
-        ui.displayUsername(slot, username);
-    }
-
     // Other
     [Rpc(SendTo.ClientsAndHost)]
     private void showResultClientRpc(string message)
