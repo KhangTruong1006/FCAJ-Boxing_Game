@@ -2,11 +2,14 @@ using System.Security.Cryptography;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Netcode.Components;
 
 public class PlayerController : NetworkBehaviour
 {
     private Rigidbody2D body;
     private BoxCollider2D boxCollider;
+    private NetworkAnimator networkAnimator;
+    private Animator animator;
 
     private GameManager gameManager;
 
@@ -46,8 +49,10 @@ public class PlayerController : NetworkBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         boxCollider = GetComponent<BoxCollider2D>();
-        
-        if(player == null)
+        networkAnimator = GetComponent<NetworkAnimator>();
+        animator = GetComponent<Animator>();
+
+        if (player == null)
         {
             player = GetComponent<PlayerStats>();
         }   
@@ -124,24 +129,45 @@ public class PlayerController : NetworkBehaviour
     // Prevent Jittering
     private void FixedUpdate()
     {
-        if(!IsServer || body == null)
+        if (!IsServer || body == null)
         {
             return;
         }
 
         if (gameManager != null && gameManager.isGameEndedOrGracePeriod())
         {
-            body.linearVelocity = new Vector2(0f, body.linearVelocity.y); // Stop sliding when the gamme ends
+            body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
+
+            if (animator != null)
+            {
+                animator.SetBool("walk", false);
+            }
+
             return;
         }
-        Vector2 vector = new Vector2(serverMovementInput * speed, body.linearVelocity.y);
 
-        if(isPlayerBlocking() || isPlayerExhausted())
+        float horizontalVelocity = serverMovementInput * speed;
+
+        // Block: completely stop horizontal movement
+        if (isPlayerBlocking())
         {
-            vector.x /= 2f; //  Slow down movement when blocking
+            horizontalVelocity = 0f;
+        }
+        // Exhausted: reduce movement speed
+        else if (isPlayerExhausted())
+        {
+            horizontalVelocity /= 2f;
         }
 
-        body.linearVelocity = vector;
+        body.linearVelocity = new Vector2(
+            horizontalVelocity,
+            body.linearVelocity.y
+        );
+
+        if (animator != null)
+        {
+            animator.SetBool("walk", Mathf.Abs(horizontalVelocity) > 0.01f);
+        }
     }
 
     // ===== Menu =====
@@ -218,12 +244,22 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.Server)]
     private void setBlockingServerRpc(bool blocking)
     {
-        if(player != null && player.isDucking)
+        if (player == null)
+        {
+            return;
+        }
+
+        if (blocking && player.isDucking)
         {
             return;
         }
 
         player.setBlocking(blocking);
+
+        if (animator != null)
+        {
+            animator.SetBool("block", player.isBlocking);
+        }
     }
 
     // Ducking
@@ -319,9 +355,25 @@ public class PlayerController : NetworkBehaviour
 
         if (player.consumeStamina(staminaCost))
         {
+            switch (type)
+            {
+                case PunchType.Light:
+                    networkAnimator.SetTrigger("punch1");
+                    break;
+
+                case PunchType.Medium:
+                    networkAnimator.SetTrigger("punch2");
+                    break;
+
+                case PunchType.Heavy:
+                    networkAnimator.SetTrigger("uppercut");
+                    break;
+            }
+
             StartCoroutine(AttackCoroutine(attackDamage, damageMultiplier));
         }
     }
+
 
     private System.Collections.IEnumerator AttackCoroutine(float damage, float multiplier)
     {
