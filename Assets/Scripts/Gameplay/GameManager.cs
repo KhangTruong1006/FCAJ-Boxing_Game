@@ -123,6 +123,19 @@ public class GameManager : NetworkBehaviour
         // Matchmaking: báo kết quả cho AWS (KO nếu có người hết máu, không thì TIMEOUT; hoà → không có người thắng)
         int winnerSlot = health_1 > health_2 ? 0 : health_1 < health_2 ? 1 : -1;
         string reason = (health_1 <= 0f || health_2 <= 0f) ? "KO" : "TIMEOUT";
+
+        int loserSlot = winnerSlot == -1 ? -1 : 1 - winnerSlot;
+
+        if (loserSlot != -1 && players[loserSlot] != null)
+        {
+            PlayerController loserController = players[loserSlot].GetComponent<PlayerController>();
+
+            if (loserController != null)
+            {
+                loserController.PlayLostAnimation();
+            }
+        }
+
         ServerAgent.Instance?.ReportResult(winnerSlot, reason, getElapsedMatchTime(), health_1, health_2);
 
         showResultClientRpc(message);

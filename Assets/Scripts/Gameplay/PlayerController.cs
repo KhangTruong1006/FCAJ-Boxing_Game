@@ -514,4 +514,13 @@ public class PlayerController : NetworkBehaviour
         Vector2 attackPos = (Vector2)transform.position + attackOffset;
         Gizmos.DrawWireCube(attackPos, attackBoxSize);
     }
+    public void PlayLostAnimation()
+    {
+        if (!IsServer || networkAnimator == null)
+        {
+            return;
+        }
+
+        networkAnimator.SetTrigger("lost");
+    }
 }
