@@ -7,11 +7,28 @@ public class JoinMenu : MonoBehaviour
     public void Join()
     {
         MatchmakingClient mm = MatchmakingClient.Instance;
-        if (mm == null || mm.CurrentState != MatchmakingClient.State.Idle)
+
+        if (mm == null)
         {
-            Debug.LogWarning(MatchmakingStrings.Auth.SignInRequired);
+            Debug.LogError("[JoinMenu] MatchmakingClient not found.");
             return;
         }
+
+        if (mm.IsLocalTesting)
+        {
+            Debug.Log("[JoinMenu] Starting local match...");
+            mm.JoinLocalMatch();
+            return;
+        }
+
+        if (mm.CurrentState != MatchmakingClient.State.Idle)
+        {
+            Debug.LogWarning(
+                MatchmakingStrings.Auth.SignInRequired
+            );
+            return;
+        }
+
         mm.FindMatch();
     }
 }

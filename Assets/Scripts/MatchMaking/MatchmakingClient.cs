@@ -29,6 +29,8 @@ public class MatchmakingClient : MonoBehaviour
     internal string AccessToken => auth.AccessToken;
     internal float SearchStartedAt { get; private set; }
 
+    public bool IsLocalTesting => session != null && session.IsLocalTesting;
+
     private void Awake()
     {
         Instance = this;
@@ -51,6 +53,12 @@ public class MatchmakingClient : MonoBehaviour
         }
 
         SceneManager.sceneLoaded += BindMenuButtons;
+
+        if (IsLocalTesting)
+        {
+            SetState(State.Idle, "Local test ready");
+        }
+
         menu.Bind(this);
     }
 
@@ -212,6 +220,29 @@ public class MatchmakingClient : MonoBehaviour
     {
         CurrentState = state;
         StatusText = message;
+    }
+
+    public void JoinLocalMatch()
+    {
+        if (!IsLocalTesting ||
+            session.IsServerMode ||
+            CurrentState != State.Idle)
+        {
+            return;
+        }
+
+        SetState(
+            State.Connecting,
+            "Connecting to local server..."
+        );
+
+        if (!session.TryJoinLocalMatch())
+        {
+            SetState(
+                State.Idle,
+                Menu.CouldNotJoin()
+            );
+        }
     }
 
     // Keep nested DTO name and JSON fields for compatibility.
