@@ -10,6 +10,7 @@ public class PlayerController : NetworkBehaviour
     private BoxCollider2D boxCollider;
     private NetworkAnimator networkAnimator;
     private Animator animator;
+    private SpriteRenderer spriteRenderer;
 
     private GameManager gameManager;
 
@@ -49,8 +50,10 @@ public class PlayerController : NetworkBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         boxCollider = GetComponent<BoxCollider2D>();
+
         networkAnimator = GetComponent<NetworkAnimator>();
         animator = GetComponent<Animator>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
 
         if (player == null)
         {
@@ -484,7 +487,15 @@ public class PlayerController : NetworkBehaviour
     {
         // Return 1 when either 0 or positive 
         // Return -1 when negative
-        facingIndex = Mathf.Sign(index); 
+        facingIndex = Mathf.Sign(index);
+
+        if (spriteRenderer != null)
+        {
+            // Prefab originally faces left.
+            // Player 1 faces right; Player 2 faces left.
+            spriteRenderer.flipX = index > 0f;
+        }
+
         setPlayerHitBox(attackRange);
     }
 

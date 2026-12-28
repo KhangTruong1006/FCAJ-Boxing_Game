@@ -244,6 +244,7 @@ MonoBehaviour:
   serverAddress: 127.0.0.1
   serverPort: 7777
   runAsServerInEditor: 1
+  enableLocalTesting: 1
   forceCloudFront: 0
 --- !u!1 &1979736049
 GameObject:
