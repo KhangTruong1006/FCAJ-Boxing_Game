@@ -246,7 +246,13 @@ TextureImporter:
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
+      physicsShape:
+      - - {x: 10, y: 3}
+        - {x: 5, y: 6}
+        - {x: -4, y: 6}
+        - {x: -10, y: 2}
+        - {x: -10, y: -32}
+        - {x: 10, y: -32}
       tessellationDetail: 0
       bones: []
       spriteID: c5118444789644141a2eca2fb899db8a
@@ -269,12 +275,12 @@ TextureImporter:
       customData: 
       outline: []
       physicsShape:
-      - - {x: 32, y: 29}
-        - {x: 10, y: 29}
+      - - {x: 32, y: 30}
+        - {x: 10, y: 30}
         - {x: 10, y: 32}
         - {x: -10, y: 32}
-        - {x: -11, y: -6}
-        - {x: -11, y: -32}
+        - {x: -10, y: -6}
+        - {x: -10, y: -32}
         - {x: 32, y: -32}
       tessellationDetail: 0
       bones: []
@@ -298,10 +304,10 @@ TextureImporter:
       customData: 
       outline: []
       physicsShape:
-      - - {x: 32, y: 29}
-        - {x: 13, y: 29}
-        - {x: -14, y: 29}
-        - {x: -32, y: 29}
+      - - {x: 32, y: 30}
+        - {x: 13, y: 30}
+        - {x: -14, y: 30}
+        - {x: -32, y: 30}
         - {x: -32, y: -32}
         - {x: 32, y: -32}
       tessellationDetail: 0
@@ -326,12 +332,12 @@ TextureImporter:
       customData: 
       outline: []
       physicsShape:
-      - - {x: 11, y: 32}
+      - - {x: 10, y: 32}
         - {x: -10, y: 32}
-        - {x: -10, y: 29}
-        - {x: -32, y: 29}
+        - {x: -10, y: 30}
+        - {x: -32, y: 30}
         - {x: -32, y: -32}
-        - {x: 11, y: -32}
+        - {x: 10, y: -32}
       tessellationDetail: 0
       bones: []
       spriteID: c85456e6297063b4a976af102261340e
@@ -485,7 +491,12 @@ TextureImporter:
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
+      physicsShape:
+      - - {x: 10, y: 32}
+        - {x: -10, y: 32}
+        - {x: -10, y: -6}
+        - {x: -10, y: -32}
+        - {x: 10, y: -32}
       tessellationDetail: 0
       bones: []
       spriteID: 04da9794aeff7ec47be07667e6dc7cdd
